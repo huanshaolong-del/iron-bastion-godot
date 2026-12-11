@@ -60,13 +60,19 @@ var dead: bool = false
 var studio_death_active: bool = false
 var studio_death_rem: float = 0.0
 
-static func preload_all() -> void:
-	for k in MODEL_PATHS.keys():
-		if not _scene_cache.has(k):
-			_scene_cache[k] = load(MODEL_PATHS[k]) as PackedScene
+static func preload_model_key(k: String) -> void:
+	if not _scene_cache.has(k) and MODEL_PATHS.has(k):
+		_scene_cache[k] = load(MODEL_PATHS[k]) as PackedScene
+
+static func preload_weapons() -> void:
 	for k in WEAPON_PATHS.keys():
 		if not _wep_cache.has(k):
 			_wep_cache[k] = load(WEAPON_PATHS[k]) as PackedScene
+
+static func preload_all() -> void:
+	for k in MODEL_PATHS.keys():
+		preload_model_key(k)
+	preload_weapons()
 
 func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 	side = cfg.get("side", "atk")
@@ -235,7 +241,7 @@ func _configure_animation_loops(ap: AnimationPlayer) -> void:
 func _spawn_weapon(key: String, pbr: PBRMaterials) -> Node3D:
 	var ps: PackedScene = _wep_cache.get(key, load(WEAPON_PATHS[key]))
 	var inst := ps.instantiate() as Node3D
-	pbr.apply_to_tree(inst, true)
+	pbr.apply_to_tree(inst, false)
 	return inst
 
 func _apply_shield_heraldry(sh: Node3D, pbr: PBRMaterials, is_def: bool) -> void:

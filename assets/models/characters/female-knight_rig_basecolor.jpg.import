@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cudpf6418t0id"
-path="res://.godot/imported/female-knight_rig_basecolor.jpg-9be848bcd4e7c3a12329be353a8fb8b0.ctex"
+path.s3tc="res://.godot/imported/female-knight_rig_basecolor.jpg-9be848bcd4e7c3a12329be353a8fb8b0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "830a1e5cb29d99b297af3f6c3c73ccc8"
+"md5": "29b3ee48735eb3ce213b3bbf4f763d73"
 }
 
 [deps]
 
 source_file="res://assets/models/characters/female-knight_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/female-knight_rig_basecolor.jpg-9be848bcd4e7c3a12329be353a8fb8b0.ctex"]
+dest_files=["res://.godot/imported/female-knight_rig_basecolor.jpg-9be848bcd4e7c3a12329be353a8fb8b0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

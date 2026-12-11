@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnwacara7e68y"
-path="res://.godot/imported/armored-knight_rig_basecolor.jpg-fb3efd0b7fb6ebcc49f1753d99b6a99a.ctex"
+path.s3tc="res://.godot/imported/armored-knight_rig_basecolor.jpg-fb3efd0b7fb6ebcc49f1753d99b6a99a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "ed600820ccf137b0278647a0bab54caf"
+"md5": "9b3a458ac7cd1053b2ce2b7569522444"
 }
 
 [deps]
 
 source_file="res://assets/models/characters/armored-knight_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/armored-knight_rig_basecolor.jpg-fb3efd0b7fb6ebcc49f1753d99b6a99a.ctex"]
+dest_files=["res://.godot/imported/armored-knight_rig_basecolor.jpg-fb3efd0b7fb6ebcc49f1753d99b6a99a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

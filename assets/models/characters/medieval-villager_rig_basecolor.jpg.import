@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhm5t5g8782i5"
-path="res://.godot/imported/medieval-villager_rig_basecolor.jpg-0e5e1bafc61c2d02134ae43e7b1dc613.ctex"
+path.s3tc="res://.godot/imported/medieval-villager_rig_basecolor.jpg-0e5e1bafc61c2d02134ae43e7b1dc613.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "49ecc4c599a6f9dd94306c5904867eaf"
+"md5": "3d833bd2623778072261c52989326142"
 }
 
 [deps]
 
 source_file="res://assets/models/characters/medieval-villager_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/medieval-villager_rig_basecolor.jpg-0e5e1bafc61c2d02134ae43e7b1dc613.ctex"]
+dest_files=["res://.godot/imported/medieval-villager_rig_basecolor.jpg-0e5e1bafc61c2d02134ae43e7b1dc613.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

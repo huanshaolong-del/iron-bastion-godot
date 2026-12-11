@@ -33,6 +33,11 @@ var center_dot: ColorRect
 var hit_label: Label
 var hit_timer: float = 0.0
 
+var load_overlay: ColorRect
+var load_title: Label
+var load_status: Label
+var load_bar_fill: ColorRect
+
 func _ready() -> void:
 	layer = 10
 	root_ctrl = Control.new()
@@ -49,6 +54,7 @@ func _ready() -> void:
 	_build_bottom_bar()
 	_build_combat_log()
 	_build_reticle()
+	_build_loading_overlay()
 
 func _panel_style(bg := Color(0.06, 0.065, 0.08, 0.78), border := Color(0.76, 0.61, 0.30, 0.45), radius := 6) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -136,7 +142,7 @@ func _build_top_bars() -> void:
 	btn_mute.pressed.connect(func(): emit_signal("mute_toggled"))
 	util_row.add_child(btn_mute)
 
-	btn_gfx = _make_btn("✨ 电影画质(高)")
+	btn_gfx = _make_btn("⚡ 960流畅模式")
 	btn_gfx.pressed.connect(func(): emit_signal("graphics_toggled"))
 	util_row.add_child(btn_gfx)
 
@@ -329,3 +335,56 @@ func push_log(text: String, kind := "green") -> void:
 	tw.tween_interval(6.5)
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(lbl.queue_free)
+
+func _build_loading_overlay() -> void:
+	load_overlay = ColorRect.new()
+	load_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	load_overlay.color = Color(0.05, 0.055, 0.07, 0.96)
+	root_ctrl.add_child(load_overlay)
+
+	var vbox := VBoxContainer.new()
+	vbox.set_anchors_preset(Control.PRESET_CENTER)
+	vbox.offset_left = -260
+	vbox.offset_right = 260
+	vbox.offset_top = -70
+	vbox.offset_bottom = 70
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 14)
+	load_overlay.add_child(vbox)
+
+	load_title = Label.new()
+	load_title.text = "⚔ 铁壁孤城 3D · 骑砍守城"
+	load_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	load_title.add_theme_font_size_override("font_size", 28)
+	load_title.add_theme_color_override("font_color", Color(0.95, 0.80, 0.42))
+	vbox.add_child(load_title)
+
+	var bar_bg := ColorRect.new()
+	bar_bg.custom_minimum_size = Vector2(460, 14)
+	bar_bg.color = Color(0.14, 0.15, 0.19, 1.0)
+	vbox.add_child(bar_bg)
+
+	load_bar_fill = ColorRect.new()
+	load_bar_fill.position = Vector2(2, 2)
+	load_bar_fill.size = Vector2(24, 10)
+	load_bar_fill.color = Color(0.88, 0.68, 0.24, 1.0)
+	bar_bg.add_child(load_bar_fill)
+
+	load_status = Label.new()
+	load_status.text = "正在初始化引擎与战场… 0%"
+	load_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	load_status.add_theme_font_size_override("font_size", 15)
+	load_status.add_theme_color_override("font_color", Color(0.84, 0.82, 0.76))
+	vbox.add_child(load_status)
+
+func set_loading(pct: float, msg: String) -> void:
+	if not load_overlay:
+		return
+	load_overlay.visible = true
+	load_bar_fill.size.x = clampf(pct, 0.02, 1.0) * 456.0
+	load_status.text = "%s  (%d%%)" % [msg, int(roundf(pct * 100.0))]
+
+func hide_loading() -> void:
+	if load_overlay:
+		load_overlay.visible = false
+

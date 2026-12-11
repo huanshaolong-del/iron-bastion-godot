@@ -1,9 +1,9 @@
 extends Node3D
 
 const GRAVITY := 18.5
-const MAX_ACTIVE_ENEMIES := 86
-const MAX_CORPSES := 48
-const MAX_WORLD_ARROWS := 260
+const MAX_ACTIVE_ENEMIES := 64
+const MAX_CORPSES := 36
+const MAX_WORLD_ARROWS := 180
 
 const ENEMY_SPECS := {
 	"levy":      {"name": "帝国征召兵",   "hp": 60.0,  "armor": 4.0,  "dmg": 11.0, "speed": 4.1, "climb_speed": 1.9, "has_shield": false, "shield_hp": 0.0,   "bounty": 8},
@@ -33,11 +33,13 @@ var corpses: Array[Dictionary] = []
 var arrows: Array[Dictionary] = []
 var world_arrows: Array[Node3D] = []
 
+var boot_ready: bool = false
+var boot_t0: int = 0
 var mode: String = "endless"
 var cam_mode: String = "fp"
 var paused: bool = false
 var speed_mult: float = 1.0
-var high_gfx: bool = true
+var high_gfx: bool = false
 var battle_time: float = 0.0
 var gold: int = 380
 var total_kills: int = 0
@@ -78,19 +80,43 @@ var qa_dir: String = ""
 var qa_stage: int = 0
 var qa_frames: int = 0
 
+func _boot_log(msg: String) -> void:
+	var elapsed := Time.get_ticks_msec() - boot_t0
+	var mem_mb := int(OS.get_static_memory_usage() / (1024 * 1024))
+	var line := "[%5d ms | %3d MB] %s" % [elapsed, mem_mb, msg]
+	print(line)
+	if not OS.has_feature("editor"):
+		var log_path := OS.get_executable_path().get_base_dir().path_join("iron_bastion_boot.log")
+		var f := FileAccess.open(log_path, FileAccess.READ_WRITE)
+		if not f:
+			f = FileAccess.open(log_path, FileAccess.WRITE)
+		if f:
+			f.seek_end()
+			f.store_line(line)
+			f.close()
+
 func _ready() -> void:
 	randomize()
+	boot_t0 = Time.get_ticks_msec()
 	_parse_cli_args()
+	_boot_log("BOOT START | GPU=%s | Vendor=%s | Driver=%s" % [
+		RenderingServer.get_video_adapter_name(),
+		RenderingServer.get_video_adapter_vendor(),
+		RenderingServer.get_current_rendering_driver_name(),
+	])
 
-	pbr = PBRMaterials.new()
-	WarriorUnit.preload_all()
-	arrow_ps = load("res://assets/models/weapons/war_arrow.glb") as PackedScene
+	# Show instant responsive loading overlay BEFORE heavy asset loading so Windows NEVER marks app Not Responding!
+	hud = HUDController.new()
+	add_child(hud)
+	_connect_hud()
+	hud.set_loading(0.05, "正在初始化战场引擎与渲染管线…")
 
-	audio = AudioManager.new()
-	add_child(audio)
-
-	world = WorldBuilder.new()
-	world.build_world(self, pbr)
+	cam = Camera3D.new()
+	cam.fov = 66.0
+	cam.near = 0.08
+	cam.far = 360.0
+	cam.current = true
+	add_child(cam)
 
 	units_root = Node3D.new()
 	units_root.name = "Units"
@@ -100,27 +126,63 @@ func _ready() -> void:
 	arrows_root.name = "Arrows"
 	add_child(arrows_root)
 
+	_boot_async.call_deferred()
+
+func _boot_async() -> void:
+	await get_tree().process_frame
+	hud.set_loading(0.12, "正在加载 Poly Haven 全 PBR 材质与实录音效…")
+	await get_tree().process_frame
+	pbr = PBRMaterials.new()
+	arrow_ps = load("res://assets/models/weapons/war_arrow.glb") as PackedScene
+	audio = AudioManager.new()
+	add_child(audio)
 	vfx = VFXManager.new()
 	add_child(vfx)
+	_boot_log("Loaded PBR + Audio + VFX")
 
-	cam = Camera3D.new()
-	cam.fov = 66.0
-	cam.near = 0.08
-	cam.far = 360.0
-	cam.current = true
-	add_child(cam)
+	# Load 9 character GLBs incrementally (2 per frame) so UI stays 100% alive!
+	var keys := WarriorUnit.MODEL_PATHS.keys()
+	for i in range(keys.size()):
+		WarriorUnit.preload_model_key(keys[i])
+		if i % 2 == 1:
+			hud.set_loading(0.18 + 0.28 * (float(i + 1) / float(keys.size())), "正在集结中世纪重甲战士 (%d/%d)…" % [i + 1, keys.size()])
+			await get_tree().process_frame
+	WarriorUnit.preload_weapons()
+	_boot_log("Preloaded 9 warriors + weapons")
+
+	hud.set_loading(0.50, "正在构建北境山谷与哥特石砌城塞…")
+	await get_tree().process_frame
+	world = WorldBuilder.new()
+	world._setup_atmosphere(self)
+	world._build_terrain(self, pbr)
+	world._build_fortress(self, pbr)
+	_boot_log("Built atmosphere + terrain + fortress")
+
+	hud.set_loading(0.65, "正在部署攻城塔、冲车与 320 棵冷杉林…")
+	await get_tree().process_frame
+	world._build_siege_works(self, pbr)
+	world._build_nature_and_props(self, pbr)
+	world._build_braziers_and_banners(self, pbr)
+	_boot_log("Built siege works + nature + braziers")
 
 	fp_bow = FirstPersonBow.new()
 	fp_bow.build(pbr)
 	cam.add_child(fp_bow)
 
-	hud = HUDController.new()
-	add_child(hud)
-	_connect_hud()
-
+	hud.set_loading(0.78, "正在列阵城墙诺德盾墙与箭楼神射手…")
+	await get_tree().process_frame
 	_init_garrison()
+	_boot_log("Spawned %d defenders" % defenders.size())
+
+	hud.set_loading(0.92, "帝国攻城先头部队正在推进云梯…")
+	await get_tree().process_frame
 	start_mode("endless")
 	set_cam_mode("fp")
+	hud.set_loading(1.0, "战鼓已响，死守孤城！")
+	await get_tree().process_frame
+	hud.hide_loading()
+	boot_ready = true
+	_boot_log("BOOT COMPLETE! defs=%d enemies=%d" % [defenders.size(), enemies.size()])
 
 func _parse_cli_args() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -129,27 +191,37 @@ func _parse_cli_args() -> void:
 			qa_dir = args[i + 1]
 
 func _connect_hud() -> void:
-	hud.mode_selected.connect(func(m): start_mode(m))
-	hud.cam_selected.connect(func(c): set_cam_mode(c))
+	hud.mode_selected.connect(func(m):
+		if boot_ready: start_mode(m)
+	)
+	hud.cam_selected.connect(func(c):
+		if boot_ready: set_cam_mode(c)
+	)
 	hud.toggle_lock_requested.connect(_toggle_mouse_lock)
 	hud.speed_toggled.connect(func():
 		speed_mult = 2.0 if speed_mult < 1.5 else 1.0
 		hud.btn_speed.text = "%dx 倍速" % int(speed_mult)
 	)
 	hud.mute_toggled.connect(func():
+		if not audio: return
 		audio.set_muted(not audio.muted)
 		hud.btn_mute.text = "🔇 已静音" if audio.muted else "🔊 真实音效"
 	)
 	hud.graphics_toggled.connect(func():
+		if not world: return
 		high_gfx = not high_gfx
 		world.set_graphics_preset(high_gfx)
 		hud.btn_gfx.text = "✨ 电影画质(高)" if high_gfx else "⚡ 960流畅模式"
 	)
 	hud.volley_requested.connect(trigger_volley)
 	hud.oil_requested.connect(trigger_boiling_oil)
-	hud.recruit_requested.connect(recruit_unit)
+	hud.recruit_requested.connect(func(k, c):
+		if boot_ready: recruit_unit(k, c)
+	)
 
 func _toggle_mouse_lock() -> void:
+	if not boot_ready:
+		return
 	set_cam_mode("fp")
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -159,7 +231,8 @@ func _toggle_mouse_lock() -> void:
 func set_cam_mode(cm: String) -> void:
 	cam_mode = cm
 	hud.set_active_cam(cm)
-	fp_bow.visible = (cm == "fp")
+	if fp_bow:
+		fp_bow.visible = (cm == "fp")
 	if cm != "fp" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -286,8 +359,8 @@ func start_mode(new_mode: String) -> void:
 		reserve_defenders = 260
 		hud.push_log("⚔ 无尽守城开始：弓箭无限！按住左键拉弓爆头，或切 2 号机位挂机看戏！", "event")
 
-	# Immediate epic siege vanguard (including 1 Crowned Siege Warlord leading the center breach!)
-	for i in range(62):
+	# Immediate epic siege vanguard (38 attackers on ladders & approach, ramping smoothly up to 64!)
+	for i in range(38):
 		_spawn_enemy(true, "warlord" if i == 0 else "")
 	audio.play_2d("warhorn", -4.0, 0.96, 0.03)
 
@@ -349,7 +422,7 @@ func _spawn_enemy(initial := false, forced_type := "") -> void:
 	})
 
 func trigger_volley() -> void:
-	if volley_cd > 0.0:
+	if not boot_ready or volley_cd > 0.0:
 		return
 	volley_cd = 16.0
 	audio.play_2d("warhorn", -3.0, 1.15, 0.02)
@@ -361,7 +434,7 @@ func trigger_volley() -> void:
 				_fire_defender_arrow(d, target, 1.25)
 
 func trigger_boiling_oil() -> void:
-	if oil_cd > 0.0:
+	if not boot_ready or oil_cd > 0.0:
 		return
 	oil_cd = 22.0
 	oil_timer = 3.2
@@ -377,6 +450,8 @@ func trigger_boiling_oil() -> void:
 
 # ==================== INPUT & FIRST-PERSON ARCHERY ====================
 func _unhandled_input(event: InputEvent) -> void:
+	if not boot_ready:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_1: set_cam_mode("fp")
@@ -471,6 +546,8 @@ func _release_bow_draw() -> void:
 
 # ==================== MAIN GAME LOOP ====================
 func _process(raw_dt: float) -> void:
+	if not boot_ready:
+		return
 	var ui_dt := minf(raw_dt, 0.05)
 	_step_camera_and_bow(ui_dt)
 

@@ -49,27 +49,26 @@ func _setup_atmosphere(parent: Node3D) -> void:
 	env.adjustment_contrast = 1.10
 	env.adjustment_saturation = 0.96
 
-	# SSAO for deep stone masonry & armored-warrior contact occlusion!
-	env.ssao_enabled = true
+	# SSAO, Glow & Volumetric Fog default OFF at boot for instant 960 smoothness (1-click toggleable to Movie Quality!)
+	env.ssao_enabled = false
 	env.ssao_radius = 1.35
 	env.ssao_intensity = 1.80
 	env.ssao_power = 1.45
 
-	# Subtle HDR Bloom on clash sparks, blazing braziers & sunset break!
-	env.glow_enabled = true
+	env.glow_enabled = false
 	env.glow_intensity = 0.42
 	env.glow_bloom = 0.14
 	env.glow_hdr_threshold = 1.20
 
-	# Atmospheric Northern Calradian Valley Mist + Subtle Volumetric Fog!
+	# Atmospheric Northern Calradian Valley Mist (fast depth fog always ON; heavy volumetric fog toggled with High preset)
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.50, 0.54, 0.61)
+	env.fog_light_color = Color(0.52, 0.56, 0.63)
 	env.fog_sun_scatter = 0.30
-	env.fog_density = 0.0030
+	env.fog_density = 0.0034
 	env.fog_aerial_perspective = 0.58
 	env.fog_sky_affect = 0.24
 
-	env.volumetric_fog_enabled = true
+	env.volumetric_fog_enabled = false
 	env.volumetric_fog_density = 0.0040
 	env.volumetric_fog_albedo = Color(0.58, 0.61, 0.66)
 	env.volumetric_fog_emission = Color(0.02, 0.02, 0.03)
@@ -81,14 +80,14 @@ func _setup_atmosphere(parent: Node3D) -> void:
 	world_env.environment = env
 	parent.add_child(world_env)
 
-	# 2. Warm Golden-Amber Breaking Late-Afternoon Sunlight with 4-Split Soft PSSM Shadows!
+	# 2. Warm Golden-Amber Breaking Late-Afternoon Sunlight with 2-Split Shadows (4-Split in High preset!)
 	sun_light = DirectionalLight3D.new()
 	sun_light.name = "SunLight"
 	sun_light.light_color = Color(1.0, 0.85, 0.66)
 	sun_light.light_energy = 2.20
 	sun_light.shadow_enabled = true
-	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun_light.directional_shadow_max_distance = 135.0
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun_light.directional_shadow_max_distance = 96.0
 	sun_light.shadow_bias = 0.05
 	sun_light.shadow_normal_bias = 1.4
 	sun_light.look_at_from_position(Vector3(-42.0, 46.0, 38.0), Vector3(0.0, 6.0, 0.0))
@@ -103,6 +102,7 @@ func set_graphics_preset(high: bool) -> void:
 	env.glow_enabled = high
 	if sun_light:
 		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun_light.directional_shadow_max_distance = 135.0 if high else 96.0
 
 func _spawn_glb(parent: Node3D, path: String, pbr: PBRMaterials, apply_pbr := true, cast_shadows := true) -> Node3D:
 	var ps := load(path) as PackedScene
@@ -219,22 +219,22 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 		cl.rotation = cs[1]
 		cl.scale = cs[2]
 
-	# 2. Real Poly Haven Photogrammetry Mossy Boulders scattered across the valley & flanks!
+	# 2. Real Poly Haven Photogrammetry Mossy Boulders (decimated ~2.2k tris, no heavy distant shadow pass!)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	for i in range(28):
+	for i in range(20):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var bx := side * rng.randf_range(26.0, 68.0) if i < 20 else rng.randf_range(-42.0, 42.0)
-		var bz := rng.randf_range(-10.0, 74.0) if i < 20 else rng.randf_range(46.0, 82.0)
+		var bx := side * rng.randf_range(26.0, 68.0) if i < 14 else rng.randf_range(-42.0, 42.0)
+		var bz := rng.randf_range(-10.0, 74.0) if i < 14 else rng.randf_range(46.0, 82.0)
 		var by := _sample_valley_y(bx, bz) - 0.35
 		var src := "res://assets/models/props/boulder_01.glb" if i % 2 == 0 else "res://assets/models/props/rock_moss_set_01.glb"
-		var rk := _spawn_glb(nat, src, pbr, false, true)
+		var rk := _spawn_glb(nat, src, pbr, false, false)
 		rk.position = Vector3(bx, by, bz)
 		rk.rotation.y = rng.randf_range(0.0, TAU)
 		var sc := rng.randf_range(1.6, 3.6) if i % 2 == 0 else rng.randf_range(2.2, 4.4)
 		rk.scale = Vector3(sc, sc * rng.randf_range(0.75, 1.15), sc)
 
-	# 3. 380 GPU-Instanced Northern Alpine Spruce Forest carpeting surrounding ridges & rear foothills (2 Draw Calls total!)
+	# 3. 320 GPU-Instanced Northern Alpine Spruce Forest carpeting surrounding ridges & rear foothills (2 Draw Calls total!)
 	var tree_ps := load("res://assets/models/props/alpine_spruce.glb") as PackedScene
 	if tree_ps:
 		var tmp_tree := tree_ps.instantiate()
@@ -244,7 +244,7 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 
 		var transforms: Array[Transform3D] = []
 		var attempts := 0
-		while transforms.size() < 380 and attempts < 2200:
+		while transforms.size() < 320 and attempts < 2000:
 			attempts += 1
 			var tx := rng.randf_range(-122.0, 122.0)
 			var tz := rng.randf_range(-98.0, 114.0)
@@ -269,7 +269,7 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			mmi.material_override = mi.get_surface_override_material(0)
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			nat.add_child(mmi)
 		tmp_tree.queue_free()
 
@@ -278,10 +278,9 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 		Vector3(-9.5, WALL_HEIGHT, -4.2), Vector3(9.5, WALL_HEIGHT, -4.2),
 		Vector3(-23.5, WALL_HEIGHT, -4.1), Vector3(23.5, WALL_HEIGHT, -4.1),
 		Vector3(-32.2, TOWER_DECK_Y, -4.2), Vector3(32.2, TOWER_DECK_Y, -4.2),
-		Vector3(-19.5, 0.1, 32.0), Vector3(18.5, 0.1, 31.5),
 	]
 	for bp in barrel_spots:
-		var br := _spawn_glb(nat, "res://assets/models/props/wooden_barrels_01.glb", pbr, false, true)
+		var br := _spawn_glb(nat, "res://assets/models/props/wooden_barrels_01.glb", pbr, false, false)
 		br.position = bp
 		br.rotation.y = rng.randf_range(0.0, TAU)
 		br.scale = Vector3.ONE * 1.18
@@ -292,16 +291,18 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 		Vector3(-15.5, 0.2, 36.0), Vector3(13.5, 0.2, 35.5),
 	]
 	for cp in crate_spots:
-		var cr := _spawn_glb(nat, "res://assets/models/props/wooden_crate_01.glb", pbr, false, true)
+		var cr := _spawn_glb(nat, "res://assets/models/props/wooden_crate_01.glb", pbr, false, false)
 		cr.position = cp
 		cr.rotation.y = rng.randf_range(0.0, TAU)
 		cr.scale = Vector3.ONE * 1.35
 
-	for fp in [Vector3(-16.5, 0.2, 31.0), Vector3(15.5, 0.2, 31.5), Vector3(0.0, 0.3, 39.0)]:
-		var pit := _spawn_glb(nat, "res://assets/models/props/stone_fire_pit.glb", pbr, false, true)
+	var fire_pits := [Vector3(-16.5, 0.2, 31.0), Vector3(15.5, 0.2, 31.5), Vector3(0.0, 0.3, 39.0)]
+	for fi in range(fire_pits.size()):
+		var fp: Vector3 = fire_pits[fi]
+		var pit := _spawn_glb(nat, "res://assets/models/props/stone_fire_pit.glb", pbr, false, false)
 		pit.position = fp
 		pit.scale = Vector3.ONE * 1.65
-		_add_fire_light(nat, fp + Vector3(0, 0.55, 0), 3.4, 13.0)
+		_add_fire_light(nat, fp + Vector3(0, 0.55, 0), 3.4, 13.0, fi < 2)
 
 func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D:
@@ -309,15 +310,19 @@ func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 	for c in node.get_children():
 		_collect_meshes(c, out)
 
-func _add_fire_light(parent: Node3D, pos: Vector3, energy: float, rng_dist: float) -> void:
-	var light := OmniLight3D.new()
-	light.position = pos + Vector3(0.0, 0.35, 0.0)
-	light.light_color = Color(1.0, 0.50, 0.14)
-	light.light_energy = energy
-	light.omni_range = rng_dist
-	light.shadow_enabled = false
-	parent.add_child(light)
-	brazier_lights.append({"light": light, "base": energy, "phase": randf() * TAU})
+func _add_fire_light(parent: Node3D, pos: Vector3, energy: float, rng_dist: float, with_light := true) -> void:
+	if with_light:
+		var light := OmniLight3D.new()
+		light.position = pos + Vector3(0.0, 0.35, 0.0)
+		light.light_color = Color(1.0, 0.50, 0.14)
+		light.light_energy = energy
+		light.omni_range = rng_dist
+		light.shadow_enabled = false
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 42.0
+		light.distance_fade_length = 18.0
+		parent.add_child(light)
+		brazier_lights.append({"light": light, "base": energy, "phase": randf() * TAU})
 
 	# Sculpted multi-tongue roaring medieval flame cluster (tapered dancing tongues, NO oval egg!)
 	var cluster := Node3D.new()
@@ -366,16 +371,17 @@ func _build_braziers_and_banners(parent: Node3D, pbr: PBRMaterials) -> void:
 	fx.name = "CastleFX"
 	parent.add_child(fx)
 
-	# Warm Flickering Firelight on Rampart & Watchtower Braziers!
-	for bp in [
-		Vector3(-7.2, WALL_HEIGHT + 1.32, -0.35),
-		Vector3(7.2, WALL_HEIGHT + 1.32, -0.35),
-		Vector3(-20.0, WALL_HEIGHT + 1.32, -0.35),
-		Vector3(20.0, WALL_HEIGHT + 1.32, -0.35),
-		Vector3(-29.2, TOWER_DECK_Y + 1.32, 0.8),
-		Vector3(29.2, TOWER_DECK_Y + 1.32, 0.8),
-	]:
-		_add_fire_light(fx, bp, 4.0, 16.0)
+	# Warm Flickering Firelight on Rampart & Watchtower Braziers (4 real OmniLights + 6 visual flames for 960 & GL3!)
+	var braziers := [
+		[Vector3(-7.2, WALL_HEIGHT + 1.32, -0.35), true],
+		[Vector3(7.2, WALL_HEIGHT + 1.32, -0.35), true],
+		[Vector3(-20.0, WALL_HEIGHT + 1.32, -0.35), false],
+		[Vector3(20.0, WALL_HEIGHT + 1.32, -0.35), false],
+		[Vector3(-29.2, TOWER_DECK_Y + 1.32, 0.8), true],
+		[Vector3(29.2, TOWER_DECK_Y + 1.32, 0.8), true],
+	]
+	for bp in braziers:
+		_add_fire_light(fx, bp[0], 4.0, 16.0, bp[1])
 
 	# 6 Wind-Waving Heraldic Royal Blue Banners on Flagpoles!
 	var cloth_plane := PlaneMesh.new()

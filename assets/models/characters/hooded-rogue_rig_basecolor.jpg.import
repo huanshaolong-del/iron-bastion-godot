@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4vl12yet6qi0"
-path="res://.godot/imported/hooded-rogue_rig_basecolor.jpg-34234e7717c34e97bd41c17fccac264d.ctex"
+path.s3tc="res://.godot/imported/hooded-rogue_rig_basecolor.jpg-34234e7717c34e97bd41c17fccac264d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "256eaab299b55bf137d03eb42e4063e4"
+"md5": "01a34ae4dfd3b9413145e3bc284939de"
 }
 
 [deps]
 
 source_file="res://assets/models/characters/hooded-rogue_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/hooded-rogue_rig_basecolor.jpg-34234e7717c34e97bd41c17fccac264d.ctex"]
+dest_files=["res://.godot/imported/hooded-rogue_rig_basecolor.jpg-34234e7717c34e97bd41c17fccac264d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

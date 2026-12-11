@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp4h2ee5fv0u2"
-path="res://.godot/imported/leather-armor-warrior_rig_normal.jpg-5e69e894375c9e46da6fe41ec9aeb97a.ctex"
+path.s3tc="res://.godot/imported/leather-armor-warrior_rig_normal.jpg-5e69e894375c9e46da6fe41ec9aeb97a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0878a0d7241beef07122eabdd7e85a67"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/characters/leather-armor-warrior_rig_normal.jpg"
-dest_files=["res://.godot/imported/leather-armor-warrior_rig_normal.jpg-5e69e894375c9e46da6fe41ec9aeb97a.ctex"]
+dest_files=["res://.godot/imported/leather-armor-warrior_rig_normal.jpg-5e69e894375c9e46da6fe41ec9aeb97a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kj34qoldeql4"
-path="res://.godot/imported/viking_rig_basecolor.jpg-352e1e2462abee6bf5b1306ea61324f9.ctex"
+path.s3tc="res://.godot/imported/viking_rig_basecolor.jpg-352e1e2462abee6bf5b1306ea61324f9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "c29f2da72a79367c538de40e80e95d02"
+"md5": "05acc2e24182e3870ba3daf92e624705"
 }
 
 [deps]
 
 source_file="res://assets/models/characters/viking_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/viking_rig_basecolor.jpg-352e1e2462abee6bf5b1306ea61324f9.ctex"]
+dest_files=["res://.godot/imported/viking_rig_basecolor.jpg-352e1e2462abee6bf5b1306ea61324f9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

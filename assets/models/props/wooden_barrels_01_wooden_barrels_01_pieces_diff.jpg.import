@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx620tijpitc6"
-path="res://.godot/imported/wooden_barrels_01_wooden_barrels_01_pieces_diff.jpg-78e8e3cd4955859ba3de495fe42b97a1.ctex"
+path.s3tc="res://.godot/imported/wooden_barrels_01_wooden_barrels_01_pieces_diff.jpg-78e8e3cd4955859ba3de495fe42b97a1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "177472c32fe590cf1b55c9f256b53512"
+"md5": "d05694916120641b72358edbc6a1a5d1"
 }
 
 [deps]
 
 source_file="res://assets/models/props/wooden_barrels_01_wooden_barrels_01_pieces_diff.jpg"
-dest_files=["res://.godot/imported/wooden_barrels_01_wooden_barrels_01_pieces_diff.jpg-78e8e3cd4955859ba3de495fe42b97a1.ctex"]
+dest_files=["res://.godot/imported/wooden_barrels_01_wooden_barrels_01_pieces_diff.jpg-78e8e3cd4955859ba3de495fe42b97a1.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

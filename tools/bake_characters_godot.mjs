@@ -21,15 +21,15 @@ const animBuf = fs.readFileSync(ANIM_BIN);
 const animI16 = new Int16Array(animBuf.buffer, animBuf.byteOffset, animBuf.byteLength / 2);
 
 const MODELS = [
-  { file: 'viking.glb',                out: 'viking.glb',                targetTris: 13500 },
-  { file: 'armored-knight.glb',        out: 'armored-knight.glb',        targetTris: 14500 },
-  { file: 'armored-knight.glb',        out: 'armored-knight-red.glb',    targetTris: 14500, tintRed: true },
-  { file: 'female-knight.glb',         out: 'female-knight.glb',         targetTris: 14000 },
-  { file: 'king.glb',                  out: 'king.glb',                  targetTris: 14500 },
-  { file: 'barbarian.glb',             out: 'barbarian.glb',             targetTris: 12500 },
-  { file: 'medieval-villager.glb',     out: 'medieval-villager.glb',     targetTris: 11500 },
-  { file: 'hooded-rogue.glb',          out: 'hooded-rogue.glb',          targetTris: 12500 },
-  { file: 'leather-armor-warrior.glb', out: 'leather-armor-warrior.glb', targetTris: 12500 },
+  { file: 'viking.glb',                out: 'viking.glb',                targetTris: 5200 },
+  { file: 'armored-knight.glb',        out: 'armored-knight.glb',        targetTris: 5400 },
+  { file: 'armored-knight.glb',        out: 'armored-knight-red.glb',    targetTris: 5400, tintRed: true },
+  { file: 'female-knight.glb',         out: 'female-knight.glb',         targetTris: 5400 },
+  { file: 'king.glb',                  out: 'king.glb',                  targetTris: 5600 },
+  { file: 'barbarian.glb',             out: 'barbarian.glb',             targetTris: 4800 },
+  { file: 'medieval-villager.glb',     out: 'medieval-villager.glb',     targetTris: 4600 },
+  { file: 'hooded-rogue.glb',          out: 'hooded-rogue.glb',          targetTris: 4800 },
+  { file: 'leather-armor-warrior.glb', out: 'leather-armor-warrior.glb', targetTris: 4800 },
 ];
 
 function buildThreeHierarchy(doc) {
@@ -320,10 +320,10 @@ async function processCharacter(spec) {
     const mr = mat.getMetallicRoughnessTexture();
     if (!bc) continue;
     const imgBuf = Buffer.from(bc.getImage());
-    const { data, info } = await sharp(imgBuf).resize(1024, 1024).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(imgBuf).resize(768, 768).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     let mrData = null;
     if (mr) {
-      mrData = await sharp(Buffer.from(mr.getImage())).resize(1024, 1024).removeAlpha().raw().toBuffer();
+      mrData = await sharp(Buffer.from(mr.getImage())).resize(768, 768).removeAlpha().raw().toBuffer();
     }
     for (let i = 0; i < data.length; i += 3) {
       let r = data[i], g = data[i + 1], b = data[i + 2];
@@ -353,13 +353,22 @@ async function processCharacter(spec) {
       data[i] = r; data[i + 1] = g; data[i + 2] = b;
     }
     const jpgOut = await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } })
-      .jpeg({ quality: 88, mozjpeg: true })
+      .jpeg({ quality: 85, mozjpeg: true })
       .toBuffer();
     bc.setImage(new Uint8Array(jpgOut)).setMimeType('image/jpeg');
   }
 
-  // UV-seam-safe desktop-quality mesh simplification (~12k-14.5k tris — compact BEFORE Uint16 downcast!)
+  // UV-seam-safe mesh simplification distributed proportionally across primitives (compact BEFORE Uint16 downcast!)
   await doc.transform(dedup(), weld());
+  let totalModelTris = 0;
+  for (const mesh of root.listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const idx = prim.getIndices();
+      if (idx) totalModelTris += idx.getCount() / 3;
+    }
+  }
+  const scaleRatio = totalModelTris > spec.targetTris ? (spec.targetTris / totalModelTris) : 1.0;
+
   for (const mesh of root.listMeshes()) {
     for (const prim of mesh.listPrimitives()) {
       const pos = prim.getAttribute('POSITION');
@@ -367,18 +376,19 @@ async function processCharacter(spec) {
       const idx = prim.getIndices();
       if (!pos || !idx) continue;
       const curTris = idx.getCount() / 3;
-      if (curTris <= spec.targetTris) continue;
-      const targetIdx = Math.floor(spec.targetTris) * 3;
+      const primTarget = Math.max(300, Math.floor(curTris * scaleRatio));
+      if (curTris <= primTarget) continue;
+      const targetIdx = primTarget * 3;
       const srcIndices = new Uint32Array(idx.getArray());
       const srcPos = new Float32Array(pos.getArray());
       let simp;
       if (uv) {
         const srcUv = new Float32Array(uv.getArray());
         [simp] = MeshoptSimplifier.simplifyWithAttributes(
-          srcIndices, srcPos, 3, srcUv, 2, [3.0, 3.0], null, targetIdx, 0.14, []
+          srcIndices, srcPos, 3, srcUv, 2, [2.5, 2.5], null, targetIdx, 0.22, []
         );
       } else {
-        [simp] = MeshoptSimplifier.simplify(srcIndices, srcPos, 3, targetIdx, 0.14, []);
+        [simp] = MeshoptSimplifier.simplify(srcIndices, srcPos, 3, targetIdx, 0.22, []);
       }
       // CRITICAL: keep Uint32Array while compactPrimitive remaps vertex indices to 0..vCount-1!
       idx.setArray(simp);
@@ -390,15 +400,15 @@ async function processCharacter(spec) {
     }
   }
 
-  // Resize remaining PBR maps (normal / metallicRoughness) cleanly to 1024px JPEG
+  // Resize remaining PBR maps (normal / metallicRoughness) cleanly to 768px JPEG
   for (const tex of root.listTextures()) {
     if (tex.getMimeType() === 'image/jpeg') continue;
     const imgBuf = Buffer.from(tex.getImage());
     const meta = await sharp(imgBuf).metadata();
-    const outDim = Math.min(1024, Math.max(meta.width || 1024, meta.height || 1024));
+    const outDim = Math.min(768, Math.max(meta.width || 768, meta.height || 768));
     const outBuf = await sharp(imgBuf)
       .resize(outDim, outDim, { fit: 'inside' })
-      .jpeg({ quality: 88, mozjpeg: true })
+      .jpeg({ quality: 85, mozjpeg: true })
       .toBuffer();
     tex.setImage(new Uint8Array(outBuf)).setMimeType('image/jpeg');
   }

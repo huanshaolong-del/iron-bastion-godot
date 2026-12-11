@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4y3r5b6boare"
-path="res://.godot/imported/coastal_cliff_01_coastal_cliff_01_diff.jpg-2cebad78ec601b4b648c9be2e16228f2.ctex"
+path.s3tc="res://.godot/imported/coastal_cliff_01_coastal_cliff_01_diff.jpg-2cebad78ec601b4b648c9be2e16228f2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "f0f4042ed1ee8f5455fa718ce32465f0"
+"md5": "1635631dbfce0ee952d34f4565e42bbd"
 }
 
 [deps]
 
 source_file="res://assets/models/props/coastal_cliff_01_coastal_cliff_01_diff.jpg"
-dest_files=["res://.godot/imported/coastal_cliff_01_coastal_cliff_01_diff.jpg-2cebad78ec601b4b648c9be2e16228f2.ctex"]
+dest_files=["res://.godot/imported/coastal_cliff_01_coastal_cliff_01_diff.jpg-2cebad78ec601b4b648c9be2e16228f2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

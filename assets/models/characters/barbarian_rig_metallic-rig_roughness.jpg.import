@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ceux2ba1ba0an"
-path="res://.godot/imported/barbarian_rig_metallic-rig_roughness.jpg-8c0ee0e72a1bdd02c5038631fef23aaf.ctex"
+path.s3tc="res://.godot/imported/barbarian_rig_metallic-rig_roughness.jpg-8c0ee0e72a1bdd02c5038631fef23aaf.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c5269b08cb73941e0eb21426f93b1dc1"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/characters/barbarian_rig_metallic-rig_roughness.jpg"
-dest_files=["res://.godot/imported/barbarian_rig_metallic-rig_roughness.jpg-8c0ee0e72a1bdd02c5038631fef23aaf.ctex"]
+dest_files=["res://.godot/imported/barbarian_rig_metallic-rig_roughness.jpg-8c0ee0e72a1bdd02c5038631fef23aaf.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rempc7oo7h33"
-path="res://.godot/imported/leather-armor-warrior_rig_basecolor.jpg-0d77b4fe0ff95b07d14e8f08244e6efd.ctex"
+path.s3tc="res://.godot/imported/leather-armor-warrior_rig_basecolor.jpg-0d77b4fe0ff95b07d14e8f08244e6efd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "85e697cef9465394c120a7c48ac1944f"
+"md5": "8a0e9a9a5cf48b941d2238c9d71643c9"
 }
 
 [deps]
 
 source_file="res://assets/models/characters/leather-armor-warrior_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/leather-armor-warrior_rig_basecolor.jpg-0d77b4fe0ff95b07d14e8f08244e6efd.ctex"]
+dest_files=["res://.godot/imported/leather-armor-warrior_rig_basecolor.jpg-0d77b4fe0ff95b07d14e8f08244e6efd.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
