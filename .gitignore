@@ -1,0 +1,7 @@
+.godot/
+raw_assets/
+build/
+node_modules
+*.tmp
+*.log
+.DS_Store
