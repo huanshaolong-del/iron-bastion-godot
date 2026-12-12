@@ -53,6 +53,15 @@ var torso_attach: BoneAttachment3D
 var shield_node: Node3D
 var model_root: Node3D
 
+static var _helms: Dictionary = {}
+var helm_style := -1
+var mantle: MeshInstance3D
+var voice_pitch := 1.0
+var gait := 1.0
+var impact := 0.0
+var lean := 0.0
+var hit_side := 0.0
+var anim_time := 0.0
 var current_base: String = ""
 var one_shot_rem: float = 0.0
 var swing_serial: int = 0
@@ -92,6 +101,9 @@ func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 	climb_speed = cfg.get("climb_speed", 1.6)
 	bounty = cfg.get("bounty", 10)
 	swing_serial = uid
+	gait = 0.93 + float((uid * 17) % 15) * 0.01
+	voice_pitch = 0.79 if is_boss else 0.83 + float((uid * 7) % 20) * 0.01
+	anim_time = uid * 0.736
 
 	# Select authentic high-poly Full-PBR character model (NO cartoon helmets pasted on top!)
 	var mkey := "warrior"
@@ -110,6 +122,10 @@ func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 	else:
 		if is_boss:
 			mkey = "king"
+		elif unit_type == "crossbow":
+			mkey = "knight_red"
+		elif unit_type == "archer":
+			mkey = "warrior"
 		elif unit_type == "knight":
 			mkey = "knight_red"
 		elif unit_type == "berserker":
@@ -119,7 +135,8 @@ func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 		else:
 			mkey = "warrior"
 
-	var ps: PackedScene = _scene_cache.get(mkey, load(MODEL_PATHS[mkey]))
+	preload_model_key(mkey)
+	var ps: PackedScene = _scene_cache[mkey]
 	model_root = ps.instantiate() as Node3D
 	add_child(model_root)
 
@@ -131,13 +148,14 @@ func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 	model_root.position.y = metrics.y * scale_mult
 
 	# Enable full desktop shadows & crisp PBR material settings on character mesh
-	_configure_character_meshes(model_root)
+	_configure_character_meshes(model_root, mkey == "archer", side == "atk" and role == "ranged")
 
 	# Locate Skeleton3D & native AnimationPlayer (16 retargeted studio animations!)
 	skeleton = _find_node_of_type(model_root, Skeleton3D) as Skeleton3D
 	anim_player = _find_node_of_type(model_root, AnimationPlayer) as AnimationPlayer
 	if anim_player:
 		_configure_animation_loops(anim_player)
+		anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 
 	# Create Head & Torso BoneAttachment3D nodes for embedded arrows!
 	if skeleton:
@@ -181,6 +199,13 @@ func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 		var wep := _spawn_weapon(wep_key, pbr)
 		right_sock.add_child(wep)
 
+	if DisplayServer.get_name() != "headless":
+		if is_boss:
+			_make_mantle()
+			helm_style = 2
+		elif mkey == "warrior" and unit_type == "shieldman" and uid%4 != 0:
+			helm_style = uid%2
+
 	# Start in staggered animation phase so troops look organically alive!
 	var init_anim := "idle_shield" if has_shield else "idle_combat"
 	if role == "ranged":
@@ -190,6 +215,87 @@ func setup(cfg: Dictionary, pbr: PBRMaterials, uid: int) -> void:
 	play_base(init_anim, 0.94 + float(uid % 5) * 0.03, 0.0)
 	if anim_player and anim_player.is_playing():
 		anim_player.advance(randf() * 1.4)
+
+# Pleated oxblood mantle with a double gilt border. The top follows the animated shoulders.
+func _make_mantle() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(17):
+		var v := row / 16.0
+		for col in range(25):
+			var u := col / 24.0
+			var x := (u - 0.5) * (0.70 + 0.49*v)
+			var fold := sin(u*TAU*5.0 + v*1.2) * (0.021 + 0.028*v)
+			var z := -0.22 - 0.28*v + x*x*(1.3 - 0.7*v) + fold
+			st.set_uv(Vector2(u,v))
+			st.add_vertex(Vector3(x, -1.19*v - 0.06*absf(x) + 0.045*sin(u*PI)*v,z))
+			if row and col:
+				var k := row*25+col
+				for idx in [k-26,k-1,k,k-26,k,k-25]: st.add_index(idx)
+	st.generate_normals()
+	mantle = MeshInstance3D.new()
+	var silk := ShaderMaterial.new()
+	silk.shader = preload("res://assets/shaders/mantle.gdshader")
+	silk.set_shader_parameter("wool",preload("res://assets/textures/cloth.webp"))
+	st.set_material(silk)
+	mantle.mesh = st.commit()
+	mantle.material_override = silk
+	mantle.position.y = 1.62
+	add_child(mantle)
+
+# Small original costume pieces shared across infantry. Fit the imported rest axes once
+# from actual head landmarks, then let BoneAttachment3D carry the mesh for every pose.
+static func _headwear(style: int) -> ArrayMesh:
+	if _helms.has(style): return _helms[style]
+	var brass := Color(.41,.21,.048)
+	var iron := Color(.095,.108,.122)
+	var profile := [[.10,.151,iron],[.12,.153,brass],[.128,.154,brass],[.132,.15,iron],[.25,.139,iron],[.30,.085,iron],[.345,.009,brass]]
+	if style == 1:
+		profile = [[.086,.205,iron],[.095,.208,iron],[.134,.148,iron],[.154,.149,brass],[.159,.147,iron],[.247,.141,iron],[.297,.082,iron],[.303,.002,iron]]
+	elif style == 2:
+		profile = [[.121,.154,brass],[.132,.158,brass],[.146,.153,Color(.23,.024,.012)],[.155,.157,brass],[.165,.157,brass],[.183,.151,brass]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(profile.size()):
+		for j in range(25):
+			var a := j * TAU/24.0
+			var r: float = profile[i][1]
+			var h: float = profile[i][0]
+			if style==2 and i==profile.size()-1 and j%3==0: h+=.058
+			st.set_color(profile[i][2])
+			st.add_vertex(Vector3(sin(a)*r,h,cos(a)*r*1.10 + (.025 if style==2 else .045)))
+			if i and j:
+				var k := i*25+j
+				for n in [k-26,k-1,k,k-26,k,k-25]: st.add_index(n)
+	var steel := StandardMaterial3D.new()
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	steel.vertex_color_use_as_albedo = true
+	steel.roughness = .61
+	steel.metallic = .68
+	st.generate_normals()
+	st.set_material(steel)
+	_helms[style] = st.commit()
+	return _helms[style]
+
+func _fit_helm() -> void:
+	var top_id := skeleton.find_bone("head_end")
+	var nose_id := skeleton.find_bone("headfront")
+	if top_id != -1 and nose_id != -1 and head_attach:
+		var head := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+		var top := skeleton.to_global(skeleton.get_bone_global_pose(top_id).origin) - head.origin
+		var front := (skeleton.to_global(skeleton.get_bone_global_pose(nose_id).origin)-head.origin).normalized()
+		var side_axis := top.cross(front).normalized()
+		var basis_world := Basis(side_axis,front.cross(side_axis),front)
+		var piece := MeshInstance3D.new()
+		piece.mesh = _headwear(helm_style)
+		piece.transform = head.affine_inverse()*Transform3D(basis_world.scaled(Vector3.ONE*clampf(top.length()/.248,.87,1.09)),head.origin)
+		head_attach.add_child(piece)
+	helm_style = -1
+
+func react_to_hit(direction: Vector3, strong: bool) -> void:
+	impact = 0.32 if strong else 0.21
+	hit_side = clampf(direction.normalized().x, -0.7, 0.7)
+	lean = 0.17 if strong else 0.095
 
 func _get_model_metrics(mkey: String, root: Node3D) -> Vector2:
 	if _metrics_cache.has(mkey):
@@ -216,13 +322,29 @@ func _get_model_metrics(mkey: String, root: Node3D) -> Vector2:
 	_metrics_cache[mkey] = res
 	return res
 
-func _configure_character_meshes(node: Node) -> void:
+func _configure_character_meshes(node: Node, lift_dark_cloth := false, tint_enemy_ranged := false) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.extra_cull_margin = 1.8
+		if mi.mesh:
+			for s in range(mi.mesh.get_surface_count()):
+				var smat := mi.mesh.surface_get_material(s)
+				if smat is StandardMaterial3D:
+					var dup := (smat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					var shade := 0.88 + float((swing_serial * 5)%9) * 0.016
+					dup.albedo_color = Color(shade,shade*0.98,shade*0.95)
+					dup.roughness = 0.77 if unit_type == "knight" or is_boss else 0.93
+					if lift_dark_cloth:
+						dup.albedo_color = Color(1.15, 1.23, 1.30)
+						dup.rim_enabled = true
+						dup.rim = 0.28
+						dup.rim_tint = 0.45
+					elif tint_enemy_ranged:
+						dup.albedo_color = Color(1.03, 0.84, 0.79)
+					mi.set_surface_override_material(s, dup)
 	for c in node.get_children():
-		_configure_character_meshes(c)
+		_configure_character_meshes(c, lift_dark_cloth, tint_enemy_ranged)
 
 func _find_node_of_type(node: Node, t) -> Node:
 	if is_instance_of(node, t):
@@ -239,7 +361,7 @@ func _configure_animation_loops(ap: AnimationPlayer) -> void:
 			ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 
 func _spawn_weapon(key: String, pbr: PBRMaterials) -> Node3D:
-	var ps: PackedScene = _wep_cache.get(key, load(WEAPON_PATHS[key]))
+	var ps: PackedScene = _wep_cache[key]
 	var inst := ps.instantiate() as Node3D
 	pbr.apply_to_tree(inst, false)
 	return inst
@@ -252,6 +374,7 @@ func _apply_shield_heraldry(sh: Node3D, pbr: PBRMaterials, is_def: bool) -> void
 func play_base(anim_name: String, speed := 1.0, blend := 0.16) -> void:
 	if dead or not anim_player:
 		return
+	speed *= gait
 	if one_shot_rem > 0.0:
 		current_base = anim_name
 		return
@@ -303,7 +426,41 @@ func start_studio_death() -> void:
 	else:
 		studio_death_rem = 0.0
 
+func revive_for_reinforcement() -> void:
+	dead = false
+	model_root.rotation = Vector3.ZERO
+	impact = 0.0
+	studio_death_active = false
+	studio_death_rem = 0.0
+	one_shot_rem = 0.0
+	hp = max_hp
+	visible = true
+	if shield_node and has_shield:
+		shield_node.visible = true
+	current_base = ""
+	var init_anim := "idle_shield" if has_shield else "idle_combat"
+	if role == "ranged":
+		init_anim = "crossbow_aim" if kind == "crossbow" else "bow_draw"
+	play_base(init_anim, 1.0, 0.05)
+
 func tick_anim(dt: float) -> void:
+	anim_time += dt
+	if anim_player and (not dead or studio_death_active):
+		anim_player.advance(dt)
+	if helm_style >= 0 and skeleton: _fit_helm()
+	if mantle:
+		mantle.visible = not dead
+		if not dead:
+			(mantle.material_override as ShaderMaterial).set_shader_parameter("flutter", anim_time*3.7)
+			(mantle.material_override as ShaderMaterial).set_shader_parameter("stride", 1.0 if current_base == "sprint" else 0.1)
+			if head_attach and head_attach.is_inside_tree():
+				var neck := to_local(head_attach.global_position)
+				mantle.position = neck - Vector3(0.0,0.13,0.085)
+	if not dead:
+		impact = maxf(0.0, impact-dt)
+		var recoil := sin(minf(1.0,impact*3.0)*PI)
+		model_root.rotation.x = -recoil * lean
+		model_root.rotation.z = recoil * hit_side * 0.18
 	if dead:
 		if studio_death_active:
 			studio_death_rem -= dt
@@ -327,9 +484,11 @@ func stick_arrow(arrow_node: Node3D, world_pos: Vector3, dir: Vector3, zone: Str
 	elif torso_attach:
 		target_parent = torso_attach
 	target_parent.add_child(arrow_node)
+	# Bone attachments imported from different rigs may carry a cm-to-m scale.
 	var d := dir.normalized()
 	arrow_node.global_position = world_pos - d * 0.22
 	var up := Vector3.UP if absf(d.y) < 0.96 else Vector3.RIGHT
 	arrow_node.look_at(arrow_node.global_position + d, up)
 	# Godot look_at points -Z forward; our war_arrow.glb points +Z forward -> rotate 180 around local Y!
 	arrow_node.rotate_object_local(Vector3.UP, PI)
+	arrow_node.global_basis = arrow_node.global_basis.orthonormalized()

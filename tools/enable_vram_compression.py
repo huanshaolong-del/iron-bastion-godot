@@ -7,7 +7,7 @@ import glob
 import os
 import re
 
-ROOT = "/home/antigravity/iron-bastion-godot/assets"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets"))
 patched = 0
 for imp in glob.glob(os.path.join(ROOT, "**", "*.import"), recursive=True):
     low = imp.lower()

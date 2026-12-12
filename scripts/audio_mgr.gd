@@ -14,6 +14,9 @@ const MANIFEST := {
 	"warhorn":      ["warhorn_0.mp3"],
 }
 
+const VOICES := {"push": 6, "hurt": 7, "cry": 4, "host": 2, "pass": 3, "knock": 3}
+var last_sample: Dictionary = {}
+var voice_pool: Array[AudioStreamPlayer3D] = []
 var streams: Dictionary = {}
 var pool_3d: Array[AudioStreamPlayer3D] = []
 var pool_2d: Array[AudioStreamPlayer] = []
@@ -24,6 +27,11 @@ var next_3d := 0
 var next_2d := 0
 
 func _ready() -> void:
+	# Protect the mix when many spatial voices and impacts overlap.
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.5
+	AudioServer.add_bus_effect(0,limiter)
+	AudioServer.set_bus_volume_db(0,-2.0)
 	for key in MANIFEST.keys():
 		var arr: Array[AudioStream] = []
 		for fn in MANIFEST[key]:
@@ -32,7 +40,22 @@ func _ready() -> void:
 				arr.append(s)
 		streams[key] = arr
 
-	for i in range(24):
+	for key in VOICES:
+		var takes: Array[AudioStream] = []
+		for i in range(VOICES[key]):
+			takes.append(load("res://assets/audio/voices/%s%d.wav" % [key,i]))
+		streams[key] = takes
+
+	# Reserve channels so a flurry of impacts cannot cut a shout in half.
+	for i in range(8):
+		var voice := AudioStreamPlayer3D.new()
+		voice.max_distance = 70.0
+		voice.unit_size = 8.0
+		voice.max_db = -5.0
+		voice.attenuation_filter_cutoff_hz = 6200
+		add_child(voice)
+		voice_pool.append(voice)
+	for i in range(28):
 		var p3 := AudioStreamPlayer3D.new()
 		p3.max_distance = 75.0
 		p3.unit_size = 7.5
@@ -51,9 +74,46 @@ func _ready() -> void:
 			(amb as AudioStreamOggVorbis).loop = true
 		ambience_player = AudioStreamPlayer.new()
 		ambience_player.stream = amb
-		ambience_player.volume_db = -14.0
+		ambience_player.volume_db = -19.0
 		add_child(ambience_player)
 		ambience_player.play()
+
+func _take(key: String) -> AudioStream:
+	var samples: Array = streams[key]
+	var n := randi() % samples.size()
+	if samples.size() > 1 and n == last_sample.get(key,-1):
+		n = (n + 1) % samples.size()
+	last_sample[key] = n
+	return samples[n]
+
+func call_out(key: String, pos: Vector3, pitch := 1.0) -> void:
+	if muted: return
+	var now := Time.get_ticks_msec()
+	var gap: int = {"push": 380, "hurt": 265, "cry": 1300, "host": 4800}[key]
+	if now - int(last_played_ms.get(key,-10000)) < gap: return
+	for v in voice_pool:
+		if v.playing: continue
+		last_played_ms[key] = now
+		v.global_position = pos
+		v.stream = _take(key)
+		v.pitch_scale = clampf(pitch + randf_range(-0.04,0.04),0.77,1.08)
+		v.unit_size = 24.0 if key == "host" else 8.0
+		v.volume_db = {"push": -10.5, "hurt": -11.0, "cry": -8.0, "host": -6.0}[key]
+		v.play()
+		break
+
+func silence_voices() -> void:
+	for v in voice_pool: v.stop()
+	last_played_ms.clear()
+
+func _exit_tree() -> void:
+	stop_streams()
+
+func stop_streams() -> void:
+	for voice in voice_pool: voice.stop()
+	for p in pool_2d: p.stop()
+	for p in pool_3d: p.stop()
+	if ambience_player: ambience_player.stop()
 
 func set_muted(m: bool) -> void:
 	muted = m
@@ -70,8 +130,9 @@ func play_2d(key: String, volume_db := -2.0, pitch := 1.0, jitter := 0.08, min_g
 	if list.is_empty():
 		return
 	var p := pool_2d[next_2d]
+	if key == "warhorn": volume_db -= 3.0
 	next_2d = (next_2d + 1) % pool_2d.size()
-	p.stream = list[randi() % list.size()]
+	p.stream = _take(key)
 	p.volume_db = volume_db
 	p.pitch_scale = maxf(0.55, pitch + randf_range(-jitter, jitter))
 	p.play()
@@ -89,7 +150,7 @@ func play_3d(key: String, pos: Vector3, volume_db := -2.0, pitch := 1.0, jitter 
 	var p := pool_3d[next_3d]
 	next_3d = (next_3d + 1) % pool_3d.size()
 	p.global_position = pos
-	p.stream = list[randi() % list.size()]
+	p.stream = _take(key)
 	p.volume_db = volume_db
 	p.pitch_scale = maxf(0.55, pitch + randf_range(-jitter, jitter))
 	p.play()

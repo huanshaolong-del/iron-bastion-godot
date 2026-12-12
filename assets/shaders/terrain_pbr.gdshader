@@ -57,9 +57,15 @@ void fragment() {
 	float macro2 = cos(uv_macro.x * 7.3 - uv_macro.y * 6.4) * 0.10;
 	float wetness = smoothstep(32.0, 2.0, v_world_pos.z) * smoothstep(26.0, 4.0, abs(v_world_pos.x)) * w.r;
 
+	// The worn approaches blend into wetter grass in the margins.
+	float lane = min(abs(v_world_pos.x), abs(abs(v_world_pos.x)-15.5));
+	float verge = smoothstep(2.0, 6.5, lane + 0.86*sin(v_world_pos.z*0.58));
+	float cover = verge * smoothstep(2.0, 11.0, v_world_pos.z) * (1.0-w.a);
+	col = mix(col, c_grass * vec3(.8,.92,.72), cover * .54);
+	col *= mix(1.0,.76,smoothstep(43.,49.,v_world_pos.z)*(1.0-smoothstep(63.,68.,v_world_pos.z)));
 	ALBEDO = col * clamp(0.86 + macro1 + macro2 - wetness * 0.16, 0.48, 1.05);
 	NORMAL_MAP = nrm;
-	NORMAL_MAP_DEPTH = 1.35;
+	NORMAL_MAP_DEPTH = 1.04;
 	AO = clamp(orm.r, 0.30, 1.0);
 	ROUGHNESS = clamp(orm.g * (1.0 - wetness * 0.38), 0.36, 0.98);
 	METALLIC = 0.0;

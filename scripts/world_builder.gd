@@ -16,6 +16,15 @@ var sun_light: DirectionalLight3D
 var brazier_lights: Array[Dictionary] = []
 var flame_meshes: Array[Dictionary] = []
 var embers_node: GPUParticles3D
+var gate_node: Node3D
+var gate_iron: MeshInstance3D
+var iron_clean: ArrayMesh
+var iron_original: Mesh
+var host := preload("res://scripts/marching_host.gd").new()
+var ram_node: Node3D
+var ram_base_pos: Vector3 = Vector3(0.0, 0.0, 3.58)
+var ram_prev_phase: float = 0.0
+var ram_struck_this_frame: bool = false
 
 func build_world(parent: Node3D, pbr: PBRMaterials) -> void:
 	_setup_atmosphere(parent)
@@ -43,16 +52,16 @@ func _setup_atmosphere(parent: Node3D) -> void:
 
 	# ACES Filmic Bannerlord Color Grading
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.02
+	env.tonemap_exposure = 0.91
 	env.tonemap_white = 6.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.10
+	env.adjustment_contrast = 1.13
 	env.adjustment_saturation = 0.96
 
 	# SSAO, Glow & Volumetric Fog default OFF at boot for instant 960 smoothness (1-click toggleable to Movie Quality!)
 	env.ssao_enabled = false
-	env.ssao_radius = 1.35
-	env.ssao_intensity = 1.80
+	env.ssao_radius = 1.08
+	env.ssao_intensity = 1.32
 	env.ssao_power = 1.45
 
 	env.glow_enabled = false
@@ -62,9 +71,9 @@ func _setup_atmosphere(parent: Node3D) -> void:
 
 	# Atmospheric Northern Calradian Valley Mist (fast depth fog always ON; heavy volumetric fog toggled with High preset)
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.52, 0.56, 0.63)
+	env.fog_light_color = Color(0.47, 0.54, 0.63)
 	env.fog_sun_scatter = 0.30
-	env.fog_density = 0.0034
+	env.fog_density = 0.0032
 	env.fog_aerial_perspective = 0.58
 	env.fog_sky_affect = 0.24
 
@@ -122,6 +131,35 @@ func _build_terrain(parent: Node3D, pbr: PBRMaterials) -> void:
 func _build_fortress(parent: Node3D, pbr: PBRMaterials) -> void:
 	var fort := _spawn_glb(parent, "res://assets/models/fortress/iron_bastion_fortress.glb", pbr, true, true)
 	fort.name = "IronBastionFortress"
+	gate_node = fort.find_child("Fortress_gate",true,false)
+	gate_iron = fort.find_child("Fortress_iron",true,false)
+	# The original gate straps were merged into the castle metalwork. Preserve the upper grille.
+	iron_original = gate_iron.mesh
+	var arrays := iron_original.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	for i in range(0,indices.size(),3):
+		var mid := (vertices[indices[i]]+vertices[indices[i+1]]+vertices[indices[i+2]])/3.0
+		if absf(mid.x)<2.62 and mid.y<5.78 and mid.z < -0.58 and mid.z > -0.96: continue
+		keep.append_array(indices.slice(i,i+3))
+	arrays[Mesh.ARRAY_INDEX] = keep
+	iron_clean = ArrayMesh.new()
+	iron_clean.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	iron_clean.surface_set_material(0,iron_original.surface_get_material(0))
+
+func reset_gate() -> void:
+	gate_node.visible = true
+	if gate_iron.mesh != iron_original: gate_iron.mesh = iron_original
+	ram_prev_phase = 0.0
+	ram_node.position = ram_base_pos
+
+func open_gate() -> void:
+	gate_node.visible = false
+	gate_iron.mesh = iron_clean
+
+func update_host(t: float, count: int) -> void:
+	if host.multimesh: host.update(t,count)
 
 func _build_siege_works(parent: Node3D, pbr: PBRMaterials) -> void:
 	var siege_root := Node3D.new()
@@ -145,9 +183,12 @@ func _build_siege_works(parent: Node3D, pbr: PBRMaterials) -> void:
 	tower.rotation.y = -0.14
 	tower.scale = Vector3(1.12, 1.08, 1.12)
 
-	var ram := _spawn_glb(siege_root, "res://assets/models/siege/battering_ram.glb", pbr, true, true)
-	ram.position = Vector3(-9.5, 0.0, 16.5)
-	ram.rotation.y = 0.22
+	ram_node = _spawn_glb(siege_root, "res://assets/models/siege/battering_ram.glb", pbr, true, true)
+	ram_base_pos = Vector3(0.0, 0.0, 3.58)
+	ram_node.position = ram_base_pos
+	ram_node.rotation.y = 0.0
+	siege_root.add_child(host)
+	if DisplayServer.get_name() != "headless": host.build(_sample_valley_y)
 
 	# 3. Authentic Medieval Draped War Pavilions on the Siege Encampment Slope!
 	var tent_spots := [
@@ -244,34 +285,65 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 
 		var transforms: Array[Transform3D] = []
 		var attempts := 0
-		while transforms.size() < 320 and attempts < 2000:
+		while transforms.size() < 552 and attempts < 4000:
 			attempts += 1
 			var tx := rng.randf_range(-122.0, 122.0)
 			var tz := rng.randf_range(-98.0, 114.0)
 			# Keep fortress courtyard & central siege approach corridor cleanly open!
 			if absf(tx) < 40.0 and tz > -42.0 and tz < 50.0:
 				continue
-			if absf(tx) < 28.0 and tz >= 50.0 and tz < 62.0:
+			if absf(tx) < 33.0 and tz >= 50.0 and tz < 69.0:
 				continue
 			var ty := _sample_valley_y(tx, tz) - 0.25
-			var sc := rng.randf_range(0.85, 1.78)
+			var sc := rng.randf_range(0.68, 1.16)
 			var b := Basis.from_euler(Vector3(rng.randf_range(-0.04, 0.04), rng.randf_range(0.0, TAU), rng.randf_range(-0.04, 0.04)))
-			b = b.scaled(Vector3(sc, sc * rng.randf_range(0.90, 1.24), sc))
+			b = b.scaled(Vector3(sc*1.18, sc * rng.randf_range(0.88, 1.15), sc*1.18))
 			transforms.append(Transform3D(b, Vector3(tx, ty, tz)))
 
 		for mi in tree_meshes:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = mi.mesh
-			mm.instance_count = transforms.size()
+			var pine := mi.name == "Spruce_Foliage"
+			mm.instance_count = transforms.size() * (2 if pine else 1)
 			for idx in range(transforms.size()):
-				mm.set_instance_transform(idx, transforms[idx])
+				var tree := transforms[idx]
+				mm.set_instance_transform(idx,tree)
+				if pine:
+					tree.basis *= Basis(Vector3.UP,0.92).scaled(Vector3(0.88,0.936,0.88))
+					mm.set_instance_transform(idx+transforms.size(),tree)
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
-			mmi.material_override = mi.get_surface_override_material(0)
+			mmi.material_override = pbr.mats["Mat_SpruceFoliage" if mi.name == "Spruce_Foliage" else "Mat_FirBark"]
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			nat.add_child(mmi)
 		tmp_tree.queue_free()
+	_build_field_cover(nat,rng)
+	# Dark red standards above each approaching block.
+	var ensign := PlaneMesh.new()
+	ensign.size = Vector2(1.5,2.6)
+	ensign.subdivide_depth = 8
+	ensign.orientation = PlaneMesh.FACE_Z
+	var post := CylinderMesh.new()
+	post.height = 5.3
+	post.radial_segments = 6
+	post.top_radius = 0.044
+	post.bottom_radius = 0.065
+	for i in range(8):
+		var x := (i-3.5)*6.4
+		var z := 48.5+absf(x)*.086
+		var foot := Vector3(x,_sample_valley_y(x,z),z)
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = post
+		shaft.position = foot + Vector3.UP*2.65
+		shaft.material_override = pbr.mats.Mat_OakPlank
+		nat.add_child(shaft)
+		var flag := MeshInstance3D.new()
+		flag.mesh = ensign
+		flag.position = foot+Vector3(.65,3.94,0)
+		flag.rotation.y = PI + rng.randf_range(-0.4,.4)
+		flag.material_override = pbr.banner_red_mat
+		nat.add_child(flag)
 
 	# 4. Real Poly Haven Photogrammetry Barrels, Crates & Stone Fire Pits on Ramparts & Siege Camp!
 	var barrel_spots := [
@@ -303,6 +375,50 @@ func _build_nature_and_props(parent: Node3D, pbr: PBRMaterials) -> void:
 		pit.position = fp
 		pit.scale = Vector3.ONE * 1.65
 		_add_fire_light(nat, fp + Vector3(0, 0.55, 0), 3.4, 13.0, fi < 2)
+
+func _build_field_cover(parent: Node3D,rng: RandomNumberGenerator) -> void:
+	# A single instanced grass draw. Leave the trampled paths to all three ladders clear.
+	var tuft := SurfaceTool.new()
+	tuft.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for blade in range(14):
+		var p := Vector3(rng.randf_range(-.27,.27),0,rng.randf_range(-.27,.27))
+		var width := Vector3(.025,0,0).rotated(Vector3.UP,rng.randf()*TAU)
+		var tip := p + Vector3(p.x*.42,rng.randf_range(.10,.38),p.z*.42)
+		tuft.set_normal(Vector3.UP)
+		tuft.set_color(Color(.035,.041,.012))
+		tuft.add_vertex(p-width)
+		tuft.add_vertex(p+width)
+		tuft.set_color(Color(.31,.29,.093))
+		tuft.add_vertex(tip)
+	var grass := StandardMaterial3D.new()
+	grass.vertex_color_use_as_albedo = true
+	grass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass.roughness = .96
+	tuft.set_material(grass)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = tuft.commit()
+	mm.instance_count = 5100
+	var n := 0
+	for i in range(880):
+		var x := rng.randf_range(-43,43)
+		var z := rng.randf_range(4,54)
+		if minf(absf(x),absf(absf(x)-15.5)) < 3.4 and z<37: continue
+		for k in range(10):
+			if n >= mm.instance_count: break
+			var dx := x+rng.randf_range(-1.4,1.4)
+			var dz := z+rng.randf_range(-1.4,1.4)
+			var scale := rng.randf_range(.55,1.35)
+			var foot := Vector3(dx,_sample_valley_y(dx,dz)-.03,dz)
+			mm.set_instance_transform(n,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*scale),foot))
+			mm.set_instance_color(n,Color(rng.randf_range(.43,.89),rng.randf_range(.55,.82),.73))
+			n += 1
+	mm.visible_instance_count = n
+	var clumps := MultiMeshInstance3D.new()
+	clumps.multimesh = mm
+	clumps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(clumps)
 
 func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D:
@@ -444,3 +560,22 @@ func update_fx(t: float) -> void:
 		var ph: float = fm["phase"]
 		var s := 0.92 + 0.18 * sin(t * 15.0 + ph)
 		m.scale = Vector3(s, s * 1.15, s)
+	ram_struck_this_frame = false
+	if ram_node and not gate_node.visible:
+		ram_node.position = ram_base_pos
+	if ram_node and gate_node.visible:
+		# Periodic siege ram recoil & forward slam cycle (every 5.2s)
+		var cyc := fmod(t, 5.2) / 5.2
+		var offset_z := 0.0
+		if cyc < 0.72:
+			offset_z = lerpf(0.0, 0.72, cyc / 0.72)
+		elif cyc < 0.84:
+			var lunge := (cyc - 0.72) / 0.12
+			offset_z = lerpf(0.72, -0.55, lunge * lunge)
+		else:
+			offset_z = lerpf(-0.55, 0.0, (cyc - 0.84) / 0.16)
+		if ram_prev_phase < 0.84 and cyc >= 0.84:
+			ram_struck_this_frame = true
+		ram_prev_phase = cyc
+		var fwd_dir := Vector3(-sin(ram_node.rotation.y), 0.0, -cos(ram_node.rotation.y))
+		ram_node.position = ram_base_pos - fwd_dir * offset_z
