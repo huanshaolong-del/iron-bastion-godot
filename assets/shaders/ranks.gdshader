@@ -11,5 +11,7 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = tone;
-	ROUGHNESS = .82;
+	float is_metal = smoothstep(0.06, 0.14, min(tone.r, min(tone.g, tone.b)));
+	METALLIC = is_metal * 0.65;
+	ROUGHNESS = mix(0.86, 0.42, is_metal);
 }

@@ -14,11 +14,12 @@ Builds `assets/models/fortress/iron_bastion_fortress.glb` with REAL architectura
 """
 import math
 import os
+from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
-OUT_GLB = "/home/antigravity/iron-bastion-godot/assets/models/fortress/iron_bastion_fortress.glb"
+OUT_GLB = str(Path(__file__).resolve().parents[1] / "assets" / "models" / "fortress" / "iron_bastion_fortress.glb")
 os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -197,37 +198,36 @@ for bx in [-24.5, -19.5, -11.0, -7.2, 7.2, 11.0, 19.5, 24.5]:
     add_prism("trim", bx - 0.72, bx + 0.72, 8.8, 9.35, 0.82, 0.0, 0.22, 0.0)
 
 # Chamfered Stone Battlement Parapet + Crenelated Merlons with Beveled Coping Capstones!
-# Leave clean ladder landing embrasures at X = -15.5 (west), X = 0.0 (center), X = +15.5 (east)!
-merlon_xs = [-27.8, -24.8, -21.8, -18.8, -12.0, -9.2, -6.4, 6.4, 9.2, 12.0, 18.8, 21.8, 24.8, 27.8]
-# Continuous chest-high parapet wall along non-breach stretches
-for seg_x0, seg_x1 in [(-29.2, -17.0), (-13.6, -2.3), (2.3, 13.6), (17.0, 29.2)]:
-    add_box("stone", (seg_x0 + seg_x1) * 0.5, WALL_H + 0.52, 0.14, seg_x1 - seg_x0, 1.05, 0.76, bevel=0.04)
-    add_box("trim", (seg_x0 + seg_x1) * 0.5, WALL_H + 1.06, 0.16, seg_x1 - seg_x0 + 0.08, 0.14, 0.88, bevel=0.03)
+# Leave ONLY the single narrow central siege breach open (x: -1.46 .. +1.46) matching 1:1 with physics colliders!
+merlon_xs = [-26.2, -23.0, -19.8, -16.6, -13.4, -10.2, -7.0, -3.6, 3.6, 7.0, 10.2, 13.4, 16.6, 19.8, 23.0, 26.2]
+# Continuous waist-high stone parapet wall (0.80m tall: blocks walking through, cleanly jumpable, clear archer sightlines!)
+for seg_x0, seg_x1 in [(-28.4, -1.46), (1.46, 28.4)]:
+    add_box("stone", (seg_x0 + seg_x1) * 0.5, WALL_H + 0.36, 0.16, seg_x1 - seg_x0, 0.72, 0.74, bevel=0.04)
+    add_box("trim", (seg_x0 + seg_x1) * 0.5, WALL_H + 0.76, 0.16, seg_x1 - seg_x0 + 0.06, 0.12, 0.84, bevel=0.03)
 
-# Low stone threshold curb at ladder breaches so siege ladders hook crisply onto stone!
-for lx, lw in [(-15.5, 3.4), (0.0, 4.6), (15.5, 3.4)]:
-    add_box("trim", lx, WALL_H + 0.16, 0.16, lw, 0.34, 0.82, bevel=0.04)
+# Low stone threshold curb at central siege ladder breach so siege ladder hooks crisply onto stone!
+add_box("trim", 0.0, WALL_H + 0.14, 0.16, 3.0, 0.28, 0.80, bevel=0.04)
 
 # Tall beveled merlons with carved capstones
 for mx in merlon_xs:
-    add_box("stone", mx, WALL_H + 1.56, 0.14, 1.75, 1.08, 0.78, bevel=0.04)
-    add_box("trim", mx, WALL_H + 2.15, 0.16, 1.94, 0.18, 0.92, bevel=0.04)
+    add_box("stone", mx, WALL_H + 1.32, 0.16, 1.48, 1.02, 0.76, bevel=0.04)
+    add_box("trim", mx, WALL_H + 1.88, 0.16, 1.66, 0.16, 0.88, bevel=0.04)
 
 
 # ==================== 2. MONUMENTAL TWIN-TURRET GOTHIC GATEHOUSE (Centered X = 0) ====================
 # Recessed Pointed Gothic Stone Archway (X in [-3.1, +3.1], Y in [0, 5.8])
-# Arch jamb pillars
+# Arch jamb pillars + Flanking Octagonal Gatehouse Turrets seated cleanly at Z = -4.55 (leaving wide 2.4m continuous battlement walkway in front!)
 for side in (-1, 1):
     add_box("trim", side * 2.85, 2.8, 0.15, 0.95, 5.6, 1.25, bevel=0.06)
-    # Flanking projecting octagonal/chamfered gatehouse buttress turrets (rise behind parapet!)
-    tx = side * 5.2
-    add_cylinder("stone", tx, 5.0, -1.6, 2.35, 2.05, 14.0, segs=8)
-    add_cylinder("trim", tx, 11.9, -1.6, 2.15, 2.45, 0.75, segs=8)
-    add_cylinder("stone", tx, 13.4, -1.6, 2.42, 2.42, 2.4, segs=8)
-    add_cylinder("trim", tx, 14.7, -1.6, 2.58, 2.58, 0.25, segs=8)
+    tx = side * 5.6
+    tz = -4.55
+    add_cylinder("stone", tx, 5.0, tz, 2.20, 1.95, 14.0, segs=8)
+    add_cylinder("trim", tx, 11.9, tz, 2.05, 2.35, 0.75, segs=8)
+    add_cylinder("stone", tx, 13.4, tz, 2.32, 2.32, 2.4, segs=8)
+    add_cylinder("trim", tx, 14.7, tz, 2.48, 2.48, 0.25, segs=8)
     # Conical medieval slate turret roof!
-    add_cylinder("slate", tx, 16.9, -1.6, 2.85, 0.08, 4.2, segs=8)
-    add_cylinder("iron", tx, 19.4, -1.6, 0.08, 0.02, 1.1, segs=6)
+    add_cylinder("slate", tx, 16.9, tz, 2.75, 0.08, 4.2, segs=8)
+    add_cylinder("iron", tx, 19.4, tz, 0.08, 0.02, 1.1, segs=6)
 
 # Radiating Stone Voussoir Arch Blocks forming pointed medieval gate arch
 arch_segs = 11
@@ -278,13 +278,21 @@ for side in (-1, 1):
     add_cylinder("trim", tx, 11.65, -2.0, 4.9, 5.55, 0.90, segs=10)
     # Tower oak archer floor deck (Y = 12.2m!)
     add_cylinder("oak", tx, TOWER_DECK_Y - 0.10, -2.0, 5.35, 5.35, 0.24, segs=10)
-    # Ring of 10 chamfered battlements around tower deck (leaving inner wall gap open)
+    # Ring of 9 chamfered battlements + continuous 0.78m waist-high stone parapet ring around tower deck
+    # (Explicitly leaves the ramp entrance open: k=0 on West tower, k=5 on East tower -> ZERO walking through stone!)
+    skip_k = 0 if side < 0 else 5
     for k in range(10):
+        if k == skip_k:
+            continue
         ang = (k / 10.0) * math.pi * 2.0
         mx = tx + math.cos(ang) * 5.05
         mz = -2.0 + math.sin(ang) * 5.05
-        add_box("stone", mx, TOWER_DECK_Y + 0.95, mz, 1.75, 1.95, 0.72, rot_y=-ang + math.pi * 0.5, bevel=0.04)
-        add_box("trim", mx, TOWER_DECK_Y + 1.98, mz, 1.92, 0.18, 0.86, rot_y=-ang + math.pi * 0.5, bevel=0.03)
+        # Continuous jumpable waist-high parapet sill connecting embrasures
+        add_box("stone", mx, TOWER_DECK_Y + 0.36, mz, 3.22, 0.72, 0.68, rot_y=-ang + math.pi * 0.5, bevel=0.03)
+        add_box("trim", mx, TOWER_DECK_Y + 0.76, mz, 3.28, 0.12, 0.76, rot_y=-ang + math.pi * 0.5, bevel=0.02)
+        # Tall merlon cap flanking the embrasures
+        add_box("stone", mx, TOWER_DECK_Y + 1.32, mz, 1.55, 1.02, 0.70, rot_y=-ang + math.pi * 0.5, bevel=0.04)
+        add_box("trim", mx, TOWER_DECK_Y + 1.88, mz, 1.72, 0.16, 0.82, rot_y=-ang + math.pi * 0.5, bevel=0.03)
     # 6 heavy oak turret canopy pillars supporting a dramatic open-sided conical slate roof (archers stay 100% visible shooting underneath!)
     for k in range(6):
         ang = (k / 6.0) * math.pi * 2.0 + 0.3
@@ -323,7 +331,7 @@ for bx, by, bz in [(-7.2, WALL_H, -0.35), (7.2, WALL_H, -0.35), (-20.0, WALL_H, 
     add_cylinder("flame", bx, by + 1.44, bz, 0.38, 0.22, 0.22, segs=8)
 
 # Tall Flagpoles along battlements & gatehouse (waving cloth banners are driven by vertex wind shader in Godot!)
-for fx, fy, fz in [(-11.0, WALL_H, -0.5), (11.0, WALL_H, -0.5), (-32.0, TOWER_DECK_Y + 0.2, 2.0), (32.0, TOWER_DECK_Y + 0.2, 2.0), (-5.2, 14.8, -0.2), (5.2, 14.8, -0.2)]:
+for fx, fy, fz in [(-11.0, WALL_H, -0.5), (11.0, WALL_H, -0.5), (-32.0, TOWER_DECK_Y + 0.2, 2.0), (32.0, TOWER_DECK_Y + 0.2, 2.0), (-5.6, 14.8, -3.1), (5.6, 14.8, -3.1)]:
     add_cylinder("oak", fx, fy + 3.4, fz, 0.08, 0.055, 6.8, segs=6)
     add_box("oak", fx + 0.65, fy + 6.45, fz, 1.35, 0.07, 0.07)
 

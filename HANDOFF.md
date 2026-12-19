@@ -1,3 +1,9 @@
+# 开发入口更新 · 2026-12-12
+
+角色分支现已使用 **Blender 5.2 LTS + MPFB 2.0.18** 和 Godot 4.8 DX12。接手先读 [须知](AGENTS.md)、[最新交接](HANDOFF_TO_GPT_NORD.md) 和 [Nord52 验收记录](docs/NORD_52.md)。从上一级 [CharacterGym.bat](../CharacterGym.bat) 进入，主游戏发布包仍保留原样。以下 1.4.0 为此前主游戏记录。
+
+---
+
 # 《铁壁孤城 3D》本机交接 · 1.4.0
 
 2026-12-12 已部署至上级目录的 `IronBastion3D.pck`。继续使用原版 4.8 的 `IronBastion3D.exe`。默认 DX12、流畅模式、300 守 3000「坚守」。本地工作区含上一轮未提交内容，本次未提交或推送。旧的 1.3.0 成品包、脚本和部分配置备份在 `D:\AGY_Workspace\_backups\IronBastion3D-v130-20261212-074522`。

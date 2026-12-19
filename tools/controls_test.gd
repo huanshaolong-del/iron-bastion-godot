@@ -45,10 +45,22 @@ func _exercise() -> void:
 	for i in range(78): await process_frame
 	expect(game.battle.volley_shots > 150 and game.battle.volley_hits>0,"Three ranks of arrows")
 	_key(KEY_SPACE)
+	expect(not game.player_on_ground and game.player_vel_y > 0.0,"Space jump")
+	for i in range(60): await process_frame
+	expect(game.player_on_ground,"Landed after jump")
+	_key(KEY_X)
+	expect(game.weapon_mode == "shield" and game.fp_sword_shield.visible,"Sword Shield toggle")
+	_key(KEY_X)
+	expect(game.weapon_mode == "bow" and game.fp_bow.visible,"Bow restore")
+	_key(KEY_O)
+	expect(game.sally_out,"Sally forth order")
+	_key(KEY_O)
+	expect(not game.sally_out,"Recall defenders")
+	_key(KEY_P)
 	var paused_time: float = game.battle_time
 	for i in range(6): await process_frame
 	expect(is_equal_approx(paused_time,game.battle_time),"Pause")
-	_key(KEY_SPACE)
+	_key(KEY_P)
 	_key(KEY_E)
 	_key(KEY_TAB)
 	expect(hud.council.visible,"Council")

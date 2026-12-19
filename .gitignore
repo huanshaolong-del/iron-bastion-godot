@@ -5,3 +5,10 @@ node_modules
 *.tmp
 *.log
 .DS_Store
+__pycache__/
+*.pyc
+*.pyo
+docs/nord52/*.png
+*.dmp
+*.bak
+Thumbs.db

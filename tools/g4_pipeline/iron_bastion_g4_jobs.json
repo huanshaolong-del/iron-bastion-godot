@@ -1,0 +1,396 @@
+{
+  "project": "Iron Bastion 3D",
+  "version": "v2.8.6-G4",
+  "zero_hf_token": true,
+  "drive_root": "/content/drive/MyDrive/H3_Batch/IronBastion_G4",
+  "models": {
+    "bgm": {
+      "repo": "ACE-Music/Ace-Step1.5",
+      "license": "MIT",
+      "gated": false
+    },
+    "sfx": {
+      "repo": "OpenSound/EzAudio",
+      "variant": "s3_xl",
+      "license": "MIT",
+      "gated": false
+    },
+    "voice": {
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "license": "Apache-2.0",
+      "gated": false
+    },
+    "image": {
+      "repo": "Tongyi-MAI/Z-Image-Turbo",
+      "license": "Apache-2.0",
+      "gated": false
+    },
+    "mesh3d_primary": {
+      "repo": "microsoft/TRELLIS-image-large",
+      "license": "MIT",
+      "gated": false
+    },
+    "mesh3d_fallback": {
+      "repo": "VAST-AI/TripoSG",
+      "license": "MIT",
+      "gated": false
+    },
+    "normals": {
+      "repo": "prs-eth/marigold-normals-v0-1",
+      "license": "Apache-2.0",
+      "gated": false
+    }
+  },
+  "stage_1a_bgm": [
+    {
+      "id": "bgm_menu",
+      "target_rel": "assets/audio/bgm_menu.wav",
+      "duration_sec": 90,
+      "loop": true,
+      "seeds": [101, 202, 303],
+      "tags": "epic medieval northern orchestral soundtrack, solo low cello, distant Nordic warhorn, slow deep frame drum, cold wind atmosphere, cinematic historical castle siege main menu, strictly instrumental, no vocals, no modern synth, no electronic beat, rich natural hall acoustics",
+      "lyrics": "[instrumental]"
+    },
+    {
+      "id": "bgm_wall",
+      "target_rel": "assets/audio/bgm_wall.wav",
+      "duration_sec": 120,
+      "loop": true,
+      "seeds": [111, 222, 333],
+      "tags": "intense medieval castle siege battle orchestral score, 128 bpm driving taiko and bodhran war drums, aggressive low string ostinato, heavy brass horns and trombones, heroic dark northern fantasy war music, strictly instrumental, no vocals, no modern EDM, cinematic live orchestra",
+      "lyrics": "[instrumental]"
+    },
+    {
+      "id": "bgm_courtyard",
+      "target_rel": "assets/audio/bgm_courtyard.wav",
+      "duration_sec": 90,
+      "loop": true,
+      "seeds": [131, 242, 353],
+      "tags": "desperate last stand medieval siege orchestral battle music, 140 bpm pounding war percussion, fierce soaring minor strings, grim heroic low brass, dramatic wordless male bass choir chants, high tension inner keep defense, no modern drums, no synth",
+      "lyrics": "[instrumental]"
+    },
+    {
+      "id": "bgm_victory",
+      "target_rel": "assets/audio/bgm_victory.wav",
+      "duration_sec": 45,
+      "loop": false,
+      "seeds": [171, 282, 393],
+      "tags": "triumphant medieval victory fanfare, noble French horns and trumpets, warm swelling orchestral strings, resonant kettle drums resolving peacefully, heroic Nordic castle saved ending theme, strictly instrumental, no vocals",
+      "lyrics": "[instrumental]"
+    }
+  ],
+  "stage_1b_sfx": [
+    {
+      "id": "sword_swing",
+      "count": 4,
+      "trim_sec": 0.9,
+      "prompt": "heavy medieval steel longsword whooshing sharply through cold air, crisp metallic wind slice, single clean weapon swing foley, dry recording, no music"
+    },
+    {
+      "id": "sword_clash",
+      "count": 4,
+      "trim_sec": 1.1,
+      "prompt": "violent medieval steel swords clashing together with bright metallic ring and scrape, hard sword fight parry impact, realistic combat foley, no music"
+    },
+    {
+      "id": "parry_ring",
+      "count": 2,
+      "trim_sec": 1.4,
+      "prompt": "crisp resonant tempered steel blade deflecting heavy strike, shimmering high harmonic sword parry ring, dramatic clean metallic clang, no music"
+    },
+    {
+      "id": "flesh_hit",
+      "count": 3,
+      "trim_sec": 0.8,
+      "prompt": "heavy medieval blade hacking into leather armor and padded gambeson, dull visceral meaty thud and cut impact, close combat foley, no music"
+    },
+    {
+      "id": "headshot",
+      "count": 3,
+      "trim_sec": 0.9,
+      "prompt": "critical arrow or heavy sword strike hitting iron medieval helmet with sharp metallic crunch and heavy thud, decisive combat hit sound, no music"
+    },
+    {
+      "id": "shield_thunk",
+      "count": 4,
+      "trim_sec": 0.9,
+      "prompt": "heavy arrow or sword slamming solidly into thick iron-rimmed oak wooden shield, resonant woody thud and iron rattle, medieval combat foley, no music"
+    },
+    {
+      "id": "unsheathe_steel",
+      "count": 2,
+      "trim_sec": 1.2,
+      "prompt": "drawing a sharp steel medieval arming sword swiftly out of a leather scabbard, crisp metallic shing slide, close dry foley, no music"
+    },
+    {
+      "id": "bow_draw",
+      "count": 2,
+      "trim_sec": 1.3,
+      "prompt": "drawing a heavy wooden medieval warbow string taut, creaking yew wood limbs and tight hemp string tension, subtle leather glove creak, close foley, no music"
+    },
+    {
+      "id": "bow_strain",
+      "count": 2,
+      "trim_sec": 1.2,
+      "prompt": "wooden medieval longbow held at full draw straining softly, subtle dry wood creak and tight bowstring tension, close quiet foley, no music"
+    },
+    {
+      "id": "arrow_nock",
+      "count": 2,
+      "trim_sec": 0.7,
+      "prompt": "wooden arrow shaft sliding from leather quiver and clicking onto a bowstring nock, crisp wood and feather rustle, close archery foley, no music"
+    },
+    {
+      "id": "bow_release",
+      "count": 3,
+      "trim_sec": 0.9,
+      "prompt": "powerful medieval warbow string snapping loose with deep twang and sharp arrow whistling swiftly away, crisp archery release foley, no music"
+    },
+    {
+      "id": "bow_equip",
+      "count": 2,
+      "trim_sec": 0.9,
+      "prompt": "gripping and raising a heavy wooden warbow with leather strap rustle and wooden tap, clean equipment switch foley, no music"
+    },
+    {
+      "id": "arrow_storm_whoosh",
+      "count": 3,
+      "trim_sec": 2.4,
+      "prompt": "massive volley of thirty flaming medieval arrows whistling and roaring overhead through the sky in unison, rushing wind and flame whoosh, cinematic siege battle, no music"
+    },
+    {
+      "id": "oil_pour_roar",
+      "count": 2,
+      "trim_sec": 3.5,
+      "prompt": "heavy cauldron of boiling flaming oil pouring down stone castle wall and erupting into roaring fire blaze with hissing flames, medieval siege defense, no music"
+    },
+    {
+      "id": "warhorn",
+      "count": 2,
+      "trim_sec": 3.8,
+      "prompt": "deep haunting medieval Nordic bull warhorn blown loudly across a cold mountain valley, resonant brassy low horn blast echoing off stone walls, no music"
+    },
+    {
+      "id": "step_stone",
+      "count": 4,
+      "trim_sec": 0.55,
+      "prompt": "single heavy leather and iron-studded medieval soldier boot stepping firmly on wet cobblestone castle battlement, subtle chainmail clink, dry footstep foley, no music"
+    },
+    {
+      "id": "step_land",
+      "count": 2,
+      "trim_sec": 0.8,
+      "prompt": "armored medieval knight landing heavily with both boots on stone fortress walkway, solid thud with brief mail armor rattle, clean foley, no music"
+    },
+    {
+      "id": "battle_ambience",
+      "count": 2,
+      "trim_sec": 10.0,
+      "loop": true,
+      "prompt": "continuous atmospheric medieval castle siege battlefield background ambience, cold mountain wind blowing across stone battlements, distant clashing steel swords, muffled war shouts and crackling torch fire, seamless steady background bed, no music"
+    }
+  ],
+  "stage_1c_voice": {
+    "instruct_zh": "40岁久经沙场的北境守城老将军，声音低沉沙哑充满胸腔共鸣，在冷风呼啸的城墙战火中振臂怒吼下令，语气铿锵有力、真实不播音腔。",
+    "instruct_en": "A battle-hardened 40-year-old northern medieval fortress commander with a deep, gravelly, resonant baritone voice shouting urgent battlefield orders over the roar of a castle siege, raw intensity, natural grit.",
+    "lines": [
+      { "id": "cmd_volley",      "zh": "弓手准备——放箭！",           "en": "Archers! Loose!" },
+      { "id": "cmd_oil",         "zh": "倒滚油！烧死他们！",         "en": "Pour the boiling oil!" },
+      { "id": "cmd_hold_wall",   "zh": "死守缺口，一步不退！",       "en": "Hold the breach! Give no ground!" },
+      { "id": "cmd_charge",      "zh": "随我杀上去！",               "en": "With me! Charge!" },
+      { "id": "cmd_fall_back",   "zh": "退守内城，护住王旗！",       "en": "Fall back! Defend the Royal Banner!" },
+      { "id": "evt_siege_start", "zh": "敌军攻城了，全军戒备！",     "en": "They are coming! Man the walls!" },
+      { "id": "evt_next_wave",   "zh": "下一波攻势来了，顶住！",     "en": "Another wave! Brace yourselves!" },
+      { "id": "evt_wall_lost",   "zh": "城头失守！全体退守内城决战！","en": "The wall is lost! Rally to the Keep!" },
+      { "id": "evt_parry",       "zh": "漂亮！",                     "en": "Got you!" },
+      { "id": "evt_downed",      "zh": "我中招了，拉我一把！",       "en": "I am down! Need aid!" },
+      { "id": "evt_victory",     "zh": "铁壁不倒！我们赢了！",       "en": "The Iron Bastion stands! Victory!" },
+      { "id": "evt_defeat",      "zh": "防线……守不住了……",          "en": "The keep has fallen..." }
+    ],
+    "takes_per_line": 2
+  },
+  "stage_2_mesh3d": [
+    {
+      "id": "hero_nord_sword",
+      "category": "weapon",
+      "target_rel": "assets/nord52/nord_sword.gltf",
+      "target_tris": 3400,
+      "tex_size": 1024,
+      "real_height_m": 1.08,
+      "align_mode": "sword_grip",
+      "prompt": "single medieval Nordic steel arming longsword standing strictly vertical, centered on solid neutral mid-gray studio background, ornate forged dark iron crossguard with subtle brass collar, weathered brown leather-wrapped grip, heavy wheel pommel, realistic fullered battle-worn steel blade, crisp orthographic front product view, even flat studio lighting, zero shadows, zero hands, no text"
+    },
+    {
+      "id": "hero_warbow",
+      "category": "weapon",
+      "target_rel": "assets/models/weapons/warbow.glb",
+      "target_tris": 2200,
+      "tex_size": 1024,
+      "real_height_m": 1.38,
+      "align_mode": "center_y",
+      "prompt": "single medieval northern composite recurve warbow without arrow, standing strictly vertical in clean side profile on solid neutral mid-gray studio background, oiled dark yew wood limbs reinforced with carved bone horn tips and stitched leather handle wrap, crisp realistic PBR materials, even flat studio lighting, zero shadows, no hands, no text"
+    },
+    {
+      "id": "hero_war_shield",
+      "category": "weapon",
+      "target_rel": "assets/models/weapons/war_shield.glb",
+      "target_tris": 1800,
+      "tex_size": 1024,
+      "real_height_m": 0.78,
+      "align_mode": "shield_center",
+      "prompt": "single battle-scarred medieval round wooden war shield, three-quarter front view centered on solid neutral mid-gray studio background, thick dark oak planks bound with riveted hammered iron rim and central forged steel umbo boss, sword scratches and arrow nicks, realistic gritty northern medieval craft, even flat studio lighting, zero shadows, no text"
+    },
+    {
+      "id": "hero_dane_axe",
+      "category": "weapon",
+      "target_rel": "assets/models/weapons/dane_axe.glb",
+      "target_tris": 2200,
+      "tex_size": 1024,
+      "real_height_m": 1.24,
+      "align_mode": "center_y",
+      "prompt": "single medieval Viking Dane battle axe standing strictly vertical, centered on solid neutral mid-gray studio background, broad bearded forged carbon-steel axe head with subtle Nordic etchings, weathered ash wood haft with leather grip wrapping and iron butt cap, orthographic studio product photo, even flat lighting, zero shadows, no text"
+    },
+    {
+      "id": "prop_straw_dummy",
+      "category": "gym_prop",
+      "target_rel": "assets/models/props/training_dummy_hero.glb",
+      "target_tris": 3000,
+      "tex_size": 1024,
+      "real_height_m": 1.90,
+      "align_mode": "bottom_center",
+      "prompt": "medieval castle courtyard archery and sword training dummy standing upright on wooden base post, centered on solid neutral mid-gray studio background, tightly rope-bound burlap straw torso with painted red-and-white concentric bullseye target on front chest, wooden crossbeam arms, dented rusted iron helmet on straw head, gritty realistic PBR prop, even studio lighting, zero shadows"
+    },
+    {
+      "id": "prop_fire_brazier",
+      "category": "fortress_prop",
+      "target_rel": "assets/models/props/iron_brazier_hero.glb",
+      "target_tris": 1400,
+      "tex_size": 512,
+      "real_height_m": 1.22,
+      "align_mode": "bottom_center",
+      "prompt": "medieval castle battlement forged black iron tripod fire brazier basket filled with charred dark wood logs and coals (no flame particles), three-quarter view centered on solid neutral mid-gray studio background, hammered riveted iron bars with soot weathering, crisp game prop asset, even flat studio lighting, zero shadows"
+    },
+    {
+      "id": "prop_arrow_barrel",
+      "category": "fortress_prop",
+      "target_rel": "assets/models/props/arrow_barrel_hero.glb",
+      "target_tris": 1200,
+      "tex_size": 512,
+      "real_height_m": 0.96,
+      "align_mode": "bottom_center",
+      "prompt": "medieval iron-hooped weathered oak supply barrel packed full of wooden war arrows with red and white feather fletching sticking upright out the top, three-quarter view centered on solid neutral mid-gray studio background, realistic gritty castle siege prop, even flat studio lighting, zero shadows"
+    },
+    {
+      "id": "prop_oil_cauldron",
+      "category": "fortress_prop",
+      "target_rel": "assets/models/props/oil_cauldron_hero.glb",
+      "target_tris": 1600,
+      "tex_size": 512,
+      "real_height_m": 1.15,
+      "align_mode": "bottom_center",
+      "prompt": "heavy medieval cast-iron siege boiling oil cauldron suspended on a stout forged iron tripod frame with pouring handle, three-quarter view centered on solid neutral mid-gray studio background, dark soot-stained iron metal, gritty realistic medieval fortress defense prop, even flat studio lighting, zero shadows"
+    },
+    {
+      "id": "siege_tent",
+      "category": "siege_prop",
+      "target_rel": "assets/models/siege/siege_tent.glb",
+      "target_tris": 2000,
+      "tex_size": 1024,
+      "real_height_m": 3.40,
+      "align_mode": "bottom_center",
+      "prompt": "medieval siege encampment crimson and weathered off-white canvas war pavilion tent with wooden center pole, rope guy lines and wooden stakes, three-quarter exterior view centered on solid neutral mid-gray studio background, realistic cloth folds and mud stains at hem, crisp game prop asset, even flat studio lighting, zero shadows"
+    },
+    {
+      "id": "siege_pavise",
+      "category": "siege_prop",
+      "target_rel": "assets/models/siege/pavise_barricade.glb",
+      "target_tris": 1200,
+      "tex_size": 512,
+      "real_height_m": 1.65,
+      "align_mode": "bottom_center",
+      "prompt": "medieval wooden archer pavise siege barricade shield propped upright on rear timber struts, three-quarter front view centered on solid neutral mid-gray studio background, heavy scarred oak planks with iron corner brackets, chipped dark red war paint and battle dents, crisp game prop asset, even flat studio lighting, zero shadows"
+    },
+    {
+      "id": "siege_stakes",
+      "category": "siege_prop",
+      "target_rel": "assets/models/siege/chevaux_stakes.glb",
+      "target_tris": 1000,
+      "tex_size": 512,
+      "real_height_m": 1.35,
+      "align_mode": "bottom_center",
+      "prompt": "medieval defensive timber chevaux-de-frise barricade made of sharpened wooden log stakes bound together with iron bands and hemp rope, three-quarter view centered on solid neutral mid-gray studio background, rough weathered bark and sharpened charred tips, crisp game prop, even flat studio lighting, zero shadows"
+    },
+    {
+      "id": "prop_gate_crest",
+      "category": "fortress_prop",
+      "target_rel": "assets/models/props/gate_stone_crest.glb",
+      "target_tris": 1500,
+      "tex_size": 1024,
+      "real_height_m": 1.85,
+      "align_mode": "center_back",
+      "prompt": "carved medieval stone fortress heraldic relief plaque showing a fierce roaring northern wolf head inside an iron-bordered shield crest, front orthographic view centered on solid neutral mid-gray studio background, weathered moss-tinged dark granite stone carving, crisp architectural detail, even flat studio lighting, zero shadows"
+    }
+  ],
+  "stage_3_steam_art": [
+    {
+      "id": "steam_hero_wide",
+      "width": 1536,
+      "height": 768,
+      "seeds": [401, 402, 403, 404],
+      "prompt": "dramatic realistic medieval castle siege key art painting, northern stone fortress battlements at golden sunset breaking through storm clouds, blue-cloaked Nordic defender commander raising battle-worn steel sword and iron-rimmed oak shield at the foreground right, dozens of flaming arrows arcing high across the misty alpine valley against crimson raiders climbing a single wooden siege ladder, painterly AAA dark fantasy realism like Mount and Blade Bannerlord and Kingdom Come, rich atmospheric depth, clear space on left for game title logo, NO TEXT, NO LETTERS, NO WATERMARK"
+    },
+    {
+      "id": "steam_capsule_vertical",
+      "width": 896,
+      "height": 1152,
+      "seeds": [511, 512, 513, 514],
+      "prompt": "vertical oil painting of a medieval northern fortress defense at twilight, heroic blue-cloaked knight commander standing tall on lower stone battlement gripping a scarred steel longsword and oak shield, blazing fire and glowing flaming arrow trails arcing behind him, dark stormy blue-gray mountain sky filling the entire upper third of the canvas completely empty and unadorned, gritty realistic historical fantasy fine art painting, borderless full bleed edge to edge, pure illustration without any typography or symbols"
+    },
+    {
+      "id": "steam_archery_action",
+      "width": 1344,
+      "height": 768,
+      "seeds": [601, 602, 603, 604],
+      "prompt": "cinematic over-the-shoulder action painting of a hooded dark-cloaked medieval watchtower archer drawing a flaming warbow overlooking a massive stone fortress siege, blazing arrows streaking down into a misty valley full of red-armored attackers, warm brazier firelight against cold blue northern twilight, realistic AAA historical game cover art, NO TEXT, NO LETTERS, NO WATERMARK"
+    }
+  ],
+  "stage_3_textures": [
+    {
+      "id": "shield_blue",
+      "target_albedo": "assets/textures/shield_blue.webp",
+      "target_normal": "assets/textures/shield_blue_normal.webp",
+      "size": 1024,
+      "make_normal": true,
+      "prompt": "top-down flat orthographic game texture of a round medieval wooden shield face, deep northern royal blue weathered painted oak planks with a silver-white roaring wolf heraldic emblem in the center, hammered dark iron rim rivets, authentic sword cuts and battle scratches, fills entire square frame evenly, flat diffuse albedo lighting with ZERO cast shadows, no text"
+    },
+    {
+      "id": "shield_enemy",
+      "target_albedo": "assets/textures/shield_enemy.webp",
+      "target_normal": "assets/textures/shield_enemy_normal.webp",
+      "size": 1024,
+      "make_normal": true,
+      "prompt": "top-down flat orthographic game texture of a round medieval wooden raider shield face, dark blood-crimson weathered painted oak planks with a weathered black-iron spiked crown and raven heraldic emblem in the center, scarred dark iron rim studs, deep axe gouges and soot stains, fills entire square frame evenly, flat diffuse albedo lighting with ZERO cast shadows, no text"
+    },
+    {
+      "id": "banner_royal",
+      "target_albedo": "assets/textures/banner_royal_albedo.jpg",
+      "size": 1024,
+      "make_normal": false,
+      "prompt": "full-bleed edge-to-edge flat square cloth fabric texture filling 100 percent of the entire frame with zero white border and zero background, weathered deep royal navy-blue coarse woven wool tapestry with aged bronze stitched trim along all four edges and a bold stark silver-white howling wolf emblem centered on the fabric, muddy battle soot at bottom edge, flat orthographic diffuse surface albedo"
+    },
+    {
+      "id": "banner_imperial",
+      "target_albedo": "assets/textures/banner_imperial_albedo.jpg",
+      "size": 1024,
+      "make_normal": false,
+      "prompt": "flat orthographic seamless vertical cloth game texture of a weathered medieval crimson-red coarse wool raider war banner with tarnished iron-gray stitched trim border and a stark black spiked-crown emblem in the center, realistic woven wool fabric grain and mud weathering at bottom, flat diffuse albedo, ZERO lighting gradients, no text"
+    },
+    {
+      "id": "fp_vambrace",
+      "target_albedo": "assets/textures/fp_vambrace_albedo.jpg",
+      "size": 1024,
+      "make_normal": false,
+      "prompt": "full-bleed flat seamless 2D PBR material texture swatch filling 100 percent of the square canvas edge-to-edge with zero background and zero object silhouette, hammered dark gunmetal Nordic steel plate armor surface with two horizontal riveted dark brown leather straps and subtle engraved brass Celtic knot trim bands, micro scratches and forged patina, completely flat even diffuse albedo lighting"
+    }
+  ]
+}

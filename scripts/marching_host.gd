@@ -36,15 +36,18 @@ func _part(size: Vector3, pos: Vector3, shade: Color) -> void:
 func build(sample: Callable) -> void:
 	ground = sample
 	shapes.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_part(Vector3(.62,.85,.42),Vector3(0,1.05,0),Color(.13,.034,.021))
-	_part(Vector3(.29,.33,.29),Vector3(0,1.64,0),Color(.16,.14,.12))
-	_part(Vector3(.39,.235,.39),Vector3(0,1.766,0),Color(.23,.22,.21))
+	# Linear-space deep iron, oxblood crimson & weathered oak palette (kills washed-out pastel pegs at 55m!)
+	_part(Vector3(.64,.88,.44),Vector3(0,1.06,0),Color(.078,.014,.012))  # Dark crimson surcoat & cloak
+	_part(Vector3(.72,.24,.46),Vector3(0,1.40,0),Color(.055,.058,.066))  # Dark forged steel pauldrons/gorget
+	_part(Vector3(.28,.30,.28),Vector3(0,1.62,0),Color(.11,.082,.064))   # Shaded face under helm
+	_part(Vector3(.38,.25,.38),Vector3(0,1.76,0),Color(.072,.076,.088))  # Dark blackened steel helmet
 	for side in [-1.0,1.0]:
-		_part(Vector3(.17,.74,.22),Vector3(.15*side,.37,0),Color(.046,.032,.026))
-	_part(Vector3(.71,.75,.09),Vector3(.25,1.06,-.30),Color(.28,.18,.071))
-	_part(Vector3(.62,.66,.096),Vector3(.25,1.06,-.31),Color(.16,.029,.015))
-	_part(Vector3(.11,.13,.10),Vector3(.25,1.06,-.38),Color(.52,.34,.10))
-	_part(Vector3(.046,2.6,.046),Vector3(-.34,1.45,0),Color(.092,.047,.022))
+		_part(Vector3(.17,.74,.22),Vector3(.15*side,.37,0),Color(.028,.022,.020)) # Dark boots & greaves
+	_part(Vector3(.71,.75,.09),Vector3(.25,1.06,-.30),Color(.062,.054,.044))  # Dark iron-bound shield rim
+	_part(Vector3(.62,.66,.096),Vector3(.25,1.06,-.31),Color(.095,.014,.011)) # Deep crimson imperial shield face
+	_part(Vector3(.13,.14,.10),Vector3(.25,1.06,-.38),Color(.18,.15,.11))     # Burnished iron/bronze boss
+	_part(Vector3(.046,2.85,.046),Vector3(-.34,1.52,0),Color(.042,.024,.014)) # Dark ashwood spear shaft
+	_part(Vector3(.065,.34,.035),Vector3(-.34,3.02,0),Color(.16,.17,.19))     # Glinting steel spearhead!
 	var mm := MultiMesh.new()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://assets/shaders/ranks.gdshader")
