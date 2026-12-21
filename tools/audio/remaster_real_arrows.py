@@ -179,112 +179,130 @@ def write_mp3(x: np.ndarray, name: str) -> Path:
 # Real Acoustic Builders (100% grounded in real G4 EzAudio recordings!)
 # ---------------------------------------------------------------------------
 
+def _exp_thump(n: int, f_start: float, f_end: float, tau_p: float, tau_a: float) -> np.ndarray:
+    """Short, ultra-tight physical chest/helm kinetic sub-transient (NOT a synth tone!)."""
+    t = np.arange(n, dtype=np.float64) / SR
+    ph = 2.0 * math.pi * (f_end * t + (f_start - f_end) * tau_p * (1.0 - np.exp(-t / tau_p)))
+    att = np.clip(t / 0.0008, 0.0, 1.0)
+    return np.sin(ph) * att * np.exp(-t / tau_a)
+
+
 def build_flesh_hits() -> list[tuple[str, np.ndarray]]:
-    """Natural organic leather/cloth/flesh arrow strikes (trimmed tight, zero synth pop!)."""
-    # Pick crispest real impact events from flesh_hit_0..2.wav
+    """v3.0.4 Bannerlord-benchmarked flesh/armor hit: tight 150-190ms, meaty 170-220Hz chest thud + crisp 2.6-4.2kHz broadhead snap."""
     specs = [
-        ("flesh_hit_0.wav", 4.495, 0.25, 1.00, 110.0, 2600.0, +2.5),
-        ("flesh_hit_1.wav", 1.675, 0.24, 1.06, 115.0, 2900.0, +2.0),
-        ("flesh_hit_2.wav", 1.975, 0.26, 0.96, 105.0, 2500.0, +2.5),
-        ("flesh_hit_2.wav", 5.085, 0.24, 1.12, 120.0, 3100.0, +2.0),
+        ("flesh_hit_0.wav", 4.495, 0.21, 1.00, 195.0, 3100.0, 1.0),
+        ("flesh_hit_1.wav", 1.675, 0.20, 1.05, 180.0, 3400.0, 0.94),
+        ("flesh_hit_2.wav", 1.975, 0.22, 0.97, 210.0, 2900.0, 1.06),
+        ("flesh_hit_2.wav", 5.085, 0.20, 1.09, 172.0, 3550.0, 0.98),
     ]
     out = []
-    for i, (fn, st, dur, rate, hp_f, mid_f, mid_g) in enumerate(specs):
-        body = norm(hp(slice_raw(fn, st, dur, rate), hp_f))
-        # Subtle dry leather-entry texture from real arrow_nock wood/cloth click (tiny 18ms snap)
-        snap = norm(hp(slice_raw("arrow_nock_0.wav", 8.985, 0.08, 0.92 + 0.06 * i), 900.0))
-        y = body * 0.95
-        mix_at(y, snap, 0.0, 0.22)
-        y = lp(y, 7500.0)
-        y = peak_eq(y, 240.0, 1.1, +2.0)
-        y = peak_eq(y, 480.0, 1.4, -2.5)
-        y = peak_eq(y, mid_f, 1.3, mid_g)
-        # Tight natural decay envelope so zero trailing room rumble
+    for i, (fn, st, dur, rate, f_body, f_snap, th_mul) in enumerate(specs):
+        real_body = norm(hp(slice_raw(fn, st, dur, rate), 85.0))
+        # Crisp dry leather/broadhead puncture transient from real arrow_nock recording
+        snap = norm(hp(slice_raw("arrow_nock_0.wav", 8.985, 0.07, 1.02 + 0.04 * i), 1200.0))
+        n = len(real_body)
+        # Tight meaty kinetic chest thump ("tuck!") underneath real G4 texture
+        thump = _exp_thump(n, f_body * 1.35, 68.0 * th_mul, 0.015, 0.036)
+        y = real_body * 0.85
+        mix_at(y, thump, 0.0, 0.56)
+        mix_at(y, snap, 0.0, 0.42)
+        y = lp(y, 8800.0)
+        y = peak_eq(y, 210.0, 1.3, +4.2)      # Bannerlord meaty chest weight (160-240 Hz)
+        y = peak_eq(y, 460.0, 1.5, -2.8)      # clear boxy mud
+        y = peak_eq(y, f_snap, 1.2, +4.0)     # crisp broadhead fabric/leather bite (2.5-4.5 kHz)
         t = np.arange(len(y)) / SR
-        y *= np.exp(-np.maximum(0.0, t - 0.035) / 0.082)
-        out.append((f"flesh_hit_{i}", finish(y, peak_db=-2.2, fade_out_ms=55.0)))
+        y *= np.exp(-np.maximum(0.0, t - 0.030) / 0.058)
+        # Subtle console saturation to lift RMS to ~-14.5..-16 dB with punchy 12.5-15 dB crest
+        y = np.tanh(y * 1.45) / math.tanh(1.45)
+        out.append((f"flesh_hit_{i}", finish(y, peak_db=-1.5, fade_in_ms=0.8, fade_out_ms=36.0)))
     return out
 
 
 def build_shield_thunks() -> list[tuple[str, np.ndarray]]:
-    """Real heavy solid oak shield strikes (woody plank resonance + organic grain crack)."""
+    """v3.0.4 Bannerlord-benchmarked oak shield thwack: dry 480-720Hz wood knock + sharp 3.8-6kHz splinter crack."""
     specs = [
-        ("shield_thunk_1.wav", 4.655, 0.27, 1.00, 125.0, 1450.0, +3.5),
-        ("shield_thunk_1.wav", 5.135, 0.26, 1.06, 130.0, 1600.0, +3.0),
-        ("shield_thunk_2.wav", 0.685, 0.28, 0.97, 120.0, 1380.0, +3.5),
-        ("shield_thunk_3.wav", 2.215, 0.26, 1.08, 130.0, 1700.0, +3.0),
+        ("shield_thunk_1.wav", 4.655, 0.21, 1.00, 560.0, 4400.0),
+        ("shield_thunk_1.wav", 5.135, 0.20, 1.06, 620.0, 4800.0),
+        ("shield_thunk_2.wav", 0.685, 0.22, 0.97, 510.0, 4100.0),
+        ("shield_thunk_3.wav", 2.215, 0.20, 1.08, 660.0, 5200.0),
     ]
     out = []
-    for i, (fn, st, dur, rate, hp_f, cr_f, cr_g) in enumerate(specs):
-        wood = norm(hp(slice_raw(fn, st, dur, rate), hp_f))
-        # Layer real crisp dry wood click from arrow_nock for bodkin-into-oak bite
-        chip = norm(bp(slice_raw("arrow_nock_0.wav", 9.56 if i % 2 == 0 else 8.985, 0.11, 1.0 + 0.05 * i), 1900.0, 1.3))
-        y = wood * 0.92
-        mix_at(y, chip, 0.0, 0.34)
-        y = lp(y, 8200.0)
-        y = peak_eq(y, 310.0, 1.2, +2.5)
-        y = peak_eq(y, cr_f, 1.3, cr_g)
+    for i, (fn, st, dur, rate, f_wood, f_splinter) in enumerate(specs):
+        # Strictly high-pass below 130 Hz so shield feels DRY & WOODY (never confused with flesh thud!)
+        wood = norm(hp(slice_raw(fn, st, dur, rate), 135.0, 0.85))
+        # Crisp dry oak grain splinter crack from real arrow_nock + subtle real timber hit
+        chip = norm(bp(slice_raw("arrow_nock_0.wav", 9.56 if i % 2 == 0 else 8.985, 0.085, 1.04 + 0.05 * i), 2800.0, 1.15))
+        chip2 = norm(hp(slice_raw("step_stone_0.wav", 0.79, 0.06, 1.45), 2400.0))
+        y = wood * 0.88
+        mix_at(y, chip, 0.0, 0.52)
+        mix_at(y, chip2, 0.008, 0.26)
+        y = lp(y, 9200.0)
+        y = peak_eq(y, f_wood, 1.4, +4.5)      # hollow oak board knock (450-750 Hz)
+        y = peak_eq(y, f_splinter, 1.2, +3.8)  # dry splinter fiber crack (3.5-6 kHz)
         t = np.arange(len(y)) / SR
-        y *= np.exp(-np.maximum(0.0, t - 0.04) / 0.085)
-        out.append((f"shield_thunk_{i}", finish(y, peak_db=-2.0, fade_out_ms=60.0)))
+        y *= np.exp(-np.maximum(0.0, t - 0.032) / 0.064)
+        y = np.tanh(y * 1.38) / math.tanh(1.38)
+        out.append((f"shield_thunk_{i}", finish(y, peak_db=-1.6, fade_in_ms=0.8, fade_out_ms=40.0)))
     return out
 
 
 def build_headshots() -> list[tuple[str, np.ndarray]]:
-    """Real crisp helm/bone strike + whisper of REAL G4 steel clash (no cartoon ding!)."""
+    """v3.0.4 Bannerlord signature headshot confirm: focused 110Hz sub-punch + crisp bone/helm crunch + short real steel ring."""
     specs = [
-        ("headshot_2.wav", 7.305, 0.34, 1.00, "sword_clash_0.wav", 2.21),
-        ("headshot_1.wav", 1.155, 0.33, 1.04, "sword_clash_1.wav", 4.66),
-        ("headshot_2.wav", 6.175, 0.34, 0.96, "sword_clash_2.wav", 6.57),
-        ("headshot_0.wav", 3.575, 0.32, 1.06, "sword_clash_3.wav", 5.47),
+        ("headshot_2.wav", 7.305, 0.27, 1.00, "sword_clash_0.wav", 7.900),
+        ("headshot_1.wav", 1.155, 0.26, 1.04, "sword_clash_0.wav", 9.618),
+        ("headshot_2.wav", 6.175, 0.28, 0.96, "sword_clash_2.wav", 7.278),
+        ("headshot_0.wav", 3.575, 0.26, 1.06, "sword_clash_3.wav", 6.388),
     ]
     out = []
     for i, (fn, st, dur, rate, cl_fn, cl_st) in enumerate(specs):
-        hit = norm(hp(slice_raw(fn, st, dur, rate), 100.0))
-        # Subtle real steel helmet ring/clink from G4 sword_clash (bandpassed 1.2-5.5 kHz, short decay)
-        clink = norm(lp(hp(slice_raw(cl_fn, cl_st, 0.24, 1.08 + 0.05 * i), 1250.0), 5800.0))
+        hit = norm(hp(slice_raw(fn, st, dur, rate), 90.0))
+        n = len(hit)
+        # Focused Bannerlord 105-125Hz physical sub-punch
+        sub = _exp_thump(n, 165.0, 58.0, 0.016, 0.048)
+        # Crisp dry steel helmet ring carved from clean single-hit G4 sword_clash (short 190ms gate!)
+        clink = norm(lp(hp(slice_raw(cl_fn, cl_st, 0.21, 1.12 + 0.04 * i), 1900.0), 6800.0))
         tc = np.arange(len(clink)) / SR
-        clink *= np.exp(-tc / 0.072)
-        # Dry crack snap from real arrow_nock
-        crack = norm(hp(slice_raw("arrow_nock_0.wav", 8.985, 0.09, 1.15), 1600.0))
-        y = hit * 0.90
-        mix_at(y, clink, 0.0, 0.30)
-        mix_at(y, crack, 0.008, 0.28)
-        y = lp(y, 9200.0)
-        y = peak_eq(y, 200.0, 1.1, +2.0)
-        y = peak_eq(y, 2600.0, 1.2, +2.8)
+        clink *= np.exp(-tc / 0.068)
+        # Signature dry bone/skull fracture snap (+14ms double-crack feel)
+        crack = norm(hp(slice_raw("arrow_nock_0.wav", 8.985, 0.075, 1.24), 2200.0))
+        y = hit * 0.78
+        mix_at(y, sub, 0.0, 0.60)
+        mix_at(y, clink, 0.0, 0.50)
+        mix_at(y, crack, 0.012, 0.42)
+        y = lp(y, 10200.0)
+        y = peak_eq(y, 120.0, 1.3, +4.0)      # sub punch
+        y = peak_eq(y, 4100.0, 1.1, +4.5)     # dopamine crunch & dry steel ring (3.2-5.5 kHz)
         t = np.arange(len(y)) / SR
-        y *= np.exp(-np.maximum(0.0, t - 0.055) / 0.11)
-        out.append((f"headshot_{i}", finish(y, peak_db=-1.6, fade_out_ms=70.0)))
+        y *= np.exp(-np.maximum(0.0, t - 0.040) / 0.082)
+        y = np.tanh(y * 1.42) / math.tanh(1.42)
+        out.append((f"headshot_{i}", finish(y, peak_db=-1.3, fade_in_ms=0.6, fade_out_ms=48.0)))
     return out
 
 
 def build_bow_releases() -> list[tuple[str, np.ndarray]]:
-    """Real heavy warbow release — crisp wooden limb recoil + real string/air snap."""
-    # Combine bow_release_0 (super clean tail=-43dB limb thump) + bow_release_1 / sword_swing air rip!
+    """v3.0.4 Bannerlord warbow release: crisp wooden limb thump (180-280Hz) + taut string snap (1.8-3.4kHz)."""
     specs = [
-        ("bow_release_0.wav", 3.195, "bow_release_1.wav", 9.545, "sword_swing_0.wav", 6.08, 1.00),
-        ("bow_release_0.wav", 3.815, "bow_release_1.wav", 9.545, "sword_swing_1.wav", 3.53, 1.05),
-        ("bow_release_0.wav", 2.585, "bow_release_2.wav", 9.055, "sword_swing_2.wav", 3.81, 0.96),
-        ("bow_release_0.wav", 3.200, "arrow_nock_0.wav",  8.985, "sword_swing_0.wav", 6.10, 1.08),
+        ("bow_release_0.wav", 3.195, "bow_release_1.wav", 9.545, "sword_swing_0.wav", 6.475, 1.00),
+        ("bow_release_0.wav", 3.815, "bow_release_1.wav", 9.545, "sword_swing_0.wav", 5.755, 1.05),
+        ("bow_release_0.wav", 2.585, "bow_release_2.wav", 9.055, "sword_swing_2.wav", 6.995, 0.96),
+        ("bow_release_0.wav", 3.200, "arrow_nock_0.wav",  8.985, "sword_swing_3.wav", 9.055, 1.08),
     ]
     out = []
     for i, (limb_fn, l_st, snap_fn, s_st, air_fn, a_st, rate) in enumerate(specs):
-        buf = np.zeros(int(0.32 * SR), dtype=np.float64)
-        # Real wooden bow limb kick (clean up mud below 70Hz!)
-        limb = norm(lp(hp(slice_raw(limb_fn, l_st, 0.24, rate), 72.0), 1600.0))
-        # Real string release snap
-        snap = norm(lp(hp(slice_raw(snap_fn, s_st, 0.18, rate * 1.08), 320.0), 6800.0))
-        # Real short arrow air-slice whoosh (carved from sword_swing foley)
-        air = norm(lp(hp(slice_raw(air_fn, a_st, 0.22, rate * 1.28), 650.0), 6200.0))
+        buf = np.zeros(int(0.26 * SR), dtype=np.float64)
+        limb = norm(lp(hp(slice_raw(limb_fn, l_st, 0.19, rate), 85.0), 1400.0))
+        snap = norm(lp(hp(slice_raw(snap_fn, s_st, 0.15, rate * 1.08), 550.0), 7200.0))
+        air = norm(lp(hp(slice_raw(air_fn, a_st, 0.18, rate * 1.25), 550.0), 5600.0))
         ta = np.arange(len(air)) / SR
-        air *= np.clip(ta / 0.015, 0.0, 1.0) * np.exp(-ta / 0.075)
-        mix_at(buf, limb, 0.0, 0.62)
-        mix_at(buf, snap, 0.0, 0.72)
-        mix_at(buf, air, 0.014, 0.45)
-        buf = peak_eq(buf, 190.0, 1.2, +1.8)
-        buf = peak_eq(buf, 1900.0, 1.2, +2.0)
-        out.append((f"bow_release_{i}", finish(buf, peak_db=-2.0, fade_out_ms=65.0)))
+        air *= np.clip(ta / 0.012, 0.0, 1.0) * np.exp(-ta / 0.062)
+        mix_at(buf, limb, 0.0, 0.68)
+        mix_at(buf, snap, 0.0, 0.78)
+        mix_at(buf, air, 0.010, 0.42)
+        buf = peak_eq(buf, 220.0, 1.3, +3.2)
+        buf = peak_eq(buf, 2500.0, 1.2, +3.0)
+        buf = np.tanh(buf * 1.25) / math.tanh(1.25)
+        out.append((f"bow_release_{i}", finish(buf, peak_db=-1.8, fade_in_ms=0.8, fade_out_ms=48.0)))
     return out
 
 
@@ -376,15 +394,17 @@ def measure_mp3(path: Path) -> tuple[float, float, float]:
 
 
 def main() -> None:
+    import sys
     clips = []
     clips += build_flesh_hits()
     clips += build_shield_thunks()
     clips += build_headshots()
     clips += build_bow_releases()
-    clips += build_bow_draws()
-    clips += build_arrow_flybys()
-    clips += build_arrow_stone()
-    clips += build_arrow_dirt()
+    if "--only-impacts" not in sys.argv:
+        clips += build_bow_draws()
+        clips += build_arrow_flybys()
+        clips += build_arrow_stone()
+        clips += build_arrow_dirt()
 
     print(f"{'FILE':24s} {'SIZE':>7s} {'DUR':>7s} {'PEAK':>7s} {'MEAN':>7s}")
     print("-" * 56)

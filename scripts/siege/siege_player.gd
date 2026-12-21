@@ -720,8 +720,11 @@ func receive_damage(raw_dmg: float, hit_vel: Vector3, is_arrow: bool, is_fire: b
 			_hitmarker_kill = false
 			_hitmarker_blocked = true
 			combat_action.start("parry")
-			audio.play_2d("sword_clash", -0.8, randf_range(1.12, 1.24))
-			audio.play_2d("parry_ring", -1.8, randf_range(0.97, 1.05))
+			if audio.has_method("play_melee_clash"):
+				audio.play_melee_clash(get_chest_pos(), true, true, false)
+			else:
+				audio.play_2d("sword_clash", -0.8, randf_range(1.12, 1.24))
+				audio.play_2d("parry_ring", -1.8, randf_range(0.97, 1.05))
 			if attacker != null and is_instance_valid(attacker) and attacker.has_method("apply_parry_stagger"):
 				attacker.apply_parry_stagger()
 			if on_parry.is_valid():
@@ -744,7 +747,15 @@ func receive_damage(raw_dmg: float, hit_vel: Vector3, is_arrow: bool, is_fire: b
 		if is_arrow and arrow_ps and soldier.shield_node and soldier.shield_hp > 0.0:
 			var pt := Vector3(randf_range(-0.22, 0.22), randf_range(-0.22, 0.22), 0.0)
 			soldier.place_shield_mark(pt, arrow_ps, is_fire)
-		audio.play_2d("shield_thunk" if is_arrow else "sword_clash", -1.5, randf_range(0.88, 1.08))
+		if is_arrow:
+			if audio.has_method("play_player_arrow_struck"):
+				audio.play_player_arrow_struck(true)
+			else:
+				audio.play_2d("shield_thunk", -0.8, randf_range(0.88, 1.08))
+		elif audio.has_method("play_melee_clash"):
+			audio.play_melee_clash(get_chest_pos(), true, false, true)
+		else:
+			audio.play_2d("sword_clash", -1.5, randf_range(0.88, 1.08))
 		return {"blocked": true, "parried": false, "dmg": mit}
 	hit_indicators.append({"dir": incoming, "timer": 0.90, "max_t": 0.90})
 	if hit_indicators.size() > 6:
@@ -774,7 +785,15 @@ func receive_damage(raw_dmg: float, hit_vel: Vector3, is_arrow: bool, is_fire: b
 	else:
 		soldier._impact_recoil = maxf(soldier._impact_recoil, 0.16)
 		soldier._impact_lean = 0.06
-	audio.play_2d("flesh_hit", -1.5, randf_range(0.92, 1.05))
+	if is_arrow:
+		if audio.has_method("play_player_arrow_struck"):
+			audio.play_player_arrow_struck(false)
+		else:
+			audio.play_2d("flesh_hit", -0.8, randf_range(0.92, 1.05))
+	elif audio.has_method("play_melee_hit"):
+		audio.play_melee_hit(get_chest_pos(), true, final_dmg >= 35.0)
+	else:
+		audio.play_2d("flesh_hit", -1.5, randf_range(0.92, 1.05))
 	if hp <= 0.0:
 		_enter_downed_state()
 	return {"blocked": false, "parried": false, "dmg": final_dmg}
@@ -1062,7 +1081,10 @@ func step(dt: float, ui_dt: float, sim_time: float, allow_input := true, overrid
 	_melee_pending = combat_action.is_attack_active() and not combat_action.hit_consumed
 	if bool(act_ev["swoosh"]) and not dead:
 		if not bool(act_ev["bash"]):
-			audio.play_2d("sword_swing", -2.0, 0.88 if bool(act_ev["heavy"]) else randf_range(0.96, 1.08))
+			if audio.has_method("play_melee_swing"):
+				audio.play_melee_swing(get_chest_pos(), true, bool(act_ev["heavy"]))
+			else:
+				audio.play_2d("sword_swing", -2.0, 0.88 if bool(act_ev["heavy"]) else randf_range(0.96, 1.08))
 			if vfx and cam_mode != "fp":
 				vfx.spawn_steel_arc(get_chest_pos() + Vector3(0.0, 0.16, 0.0), get_aim_forward(), int(act_ev["fp_kind"]), bool(act_ev["heavy"]))
 	if bool(act_ev["hit"]) and not dead:

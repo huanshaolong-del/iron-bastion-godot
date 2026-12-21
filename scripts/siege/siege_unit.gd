@@ -1100,8 +1100,11 @@ func _step_melee_ai(dt: float, units: Array, player: SiegePlayer, gate_open: boo
 				var vet_cd := 0.84 if (team == "attacker" and GameSettings.is_veteran()) else 1.0
 				_attack_cd = (randf_range(1.05, 1.55) if holding_breach else (randf_range(1.15, 1.85) if role != "boss" else randf_range(0.95, 1.45))) * vet_cd
 				_block_t = randf_range(1.15, 1.75) if iron_wall_defender else (randf_range(0.85, 1.45) if holding_breach else randf_range(0.55, 1.15))
-				if not off_front_dormant:
-					audio.play_3d("sword_swing", get_chest_pos(), -6.5, 0.88 if is_hvy else 1.04, 0.12, 40)
+				if not off_front_dormant and audio != null:
+					if audio.has_method("play_melee_swing"):
+						audio.play_melee_swing(get_chest_pos(), false, is_hvy)
+					else:
+						audio.play_3d("sword_swing", get_chest_pos(), -6.5, 0.88 if is_hvy else 1.04, 0.12, 40)
 				return {"mode": "idle", "yaw": face_y, "vec": Vector3.ZERO, "spd": 0.0}
 
 			soldier.raising_shield = (_block_t > 0.0 and not _swing_pending)
@@ -1354,10 +1357,16 @@ func _deliver_melee_swing(on_kill: Callable) -> void:
 			if not quiet:
 				if bool(res["blocked"]):
 					vfx.spawn_sparks(pt, 9)
-					audio.play_3d("sword_clash", pt, -4.8, randf_range(0.92, 1.08), 0.10, 45)
+					if audio.has_method("play_melee_clash"):
+						audio.play_melee_clash(pt, false, false, true)
+					else:
+						audio.play_3d("sword_clash", pt, -4.8, randf_range(0.92, 1.08), 0.10, 45)
 				else:
 					vfx.spawn_blood(pt, hit_dir * 4.0, _swing_heavy)
-					audio.play_3d("flesh_hit", pt, -5.5, 1.0, 0.10, 45)
+					if audio.has_method("play_melee_hit"):
+						audio.play_melee_hit(pt, false, _swing_heavy)
+					else:
+						audio.play_3d("flesh_hit", pt, -5.5, 1.0, 0.10, 45)
 					audio.call_out("hurt", pt, randf_range(0.86, 1.04))
 			if bool(res["killed"]) and on_kill.is_valid():
 				on_kill.call(u, "melee", display_name)

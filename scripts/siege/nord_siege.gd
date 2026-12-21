@@ -545,23 +545,35 @@ func _on_player_melee_strike(is_heavy: bool, is_bash: bool) -> void:
 		if bool(res["broken"]):
 			vfx.spawn_guard_break_flash(hit_pt)
 			vfx.spawn_wood_splinters(hit_pt, hit_dir, 9, true)
-			audio.play_2d("sword_clash", -0.8, 0.80)
+			if audio.has_method("play_melee_clash"):
+				audio.play_melee_clash(hit_pt, true, false, false)
+			else:
+				audio.play_2d("sword_clash", -0.8, 0.80)
 			_spawn_dmg_pop(hit_pt + Vector3(0.0, 0.45, 0.0), GameSettings.t("破防 -%d", "BREAK -%d") % int(roundf(float(res["dmg"]))), Color(1.0, 0.84, 0.30))
 			director.announce(GameSettings.t("💥 重劈震开敌盾！趁敌硬直立刻追斩！", "GUARD BROKEN! Enemy staggered — strike now!"), 2.0)
 		else:
 			vfx.spawn_sparks(hit_pt, 8)
 			vfx.spawn_wood_splinters(hit_pt, hit_dir, 4, false)
-			audio.play_2d("sword_clash", -1.4, randf_range(0.95, 1.08))
+			if audio.has_method("play_melee_clash"):
+				audio.play_melee_clash(hit_pt, true, false, false)
+			else:
+				audio.play_2d("sword_clash", -1.4, randf_range(0.95, 1.08))
 			_spawn_dmg_pop(hit_pt + Vector3(0.0, 0.42, 0.0), GameSettings.t("格挡 -%d", "BLOCK -%d") % int(roundf(float(res["dmg"]))), Color(0.76, 0.86, 1.0))
 	else:
 		vfx.spawn_blood(hit_pt, hit_dir * 5.0, is_heavy)
 		if is_bash:
 			vfx.spawn_guard_break_flash(hit_pt)
-			audio.play_2d("shield_thunk", -1.0, 0.78)
+			if audio.has_method("play_melee_clash"):
+				audio.play_melee_clash(hit_pt, true, false, true)
+			else:
+				audio.play_2d("shield_thunk", -1.0, 0.78)
 			_spawn_dmg_pop(hit_pt + Vector3(0.0, 0.45, 0.0), GameSettings.t("盾击 -%d", "BASH -%d") % int(roundf(float(res["dmg"]))), Color(1.0, 0.88, 0.36))
 			director.announce(GameSettings.t("🛡 盾击破防！敌人进入失衡硬直！", "SHIELD BASH! Enemy staggered!"), 1.8)
 		else:
-			audio.play_2d("flesh_hit", -1.2, 0.86 if is_heavy else 1.05)
+			if audio.has_method("play_melee_hit"):
+				audio.play_melee_hit(hit_pt, true, is_heavy)
+			else:
+				audio.play_2d("flesh_hit", -1.2, 0.86 if is_heavy else 1.05)
 			audio.call_out("hurt", hit_pt, randf_range(0.86, 1.04))
 			_spawn_dmg_pop(
 				hit_pt + Vector3(0.0, 0.45, 0.0),
